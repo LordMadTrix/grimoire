@@ -11,7 +11,7 @@ use tower_http::cors::CorsLayer;
 use axum::http::{header, HeaderValue, Method};
 use walkdir::WalkDir;
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, net::SocketAddr, sync::OnceLock};
+use std::{collections::{HashMap, HashSet}, net::SocketAddr, sync::OnceLock};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{broadcast, Mutex};
 use tokio::time::{timeout, Duration};
@@ -29,6 +29,8 @@ pub struct ServerInner {
     pub game_config: Mutex<Option<serde_json::Value>>,
     /// Personnages sauvegardés par nom de joueur (persistance entre reconnexions)
     pub saved_characters: Mutex<HashMap<String, SavedCharacter>>,
+    /// Joueurs déjà venus dans la campagne ouverte : la fiche de leur téléphone en provient.
+    pub seen_players: Mutex<HashSet<String>>,
     /// Canal d'envoi dédié à chaque connexion WS active, indexé par player_id — permet
     /// à send_to_player() de cibler un seul joueur au lieu de diffuser à tous (broadcast_tx).
     pub unicast_tx: Mutex<HashMap<String, tokio::sync::mpsc::UnboundedSender<String>>>,
@@ -69,27 +71,99 @@ pub struct PlayerAccountSummary {
     pub conditions: Vec<String>,
 }
 
+/// À la connexion, le téléphone envoie d'office sa dernière fiche, qui peut venir d'une autre
+/// campagne. Si la campagne a déjà la sienne, elle est prioritaire. Exception : une simple
+/// coupure réseau pendant la partie, où la fiche du téléphone est la plus récente.
+fn ignore_phone_sheet(saved: Option<&SavedCharacter>, already_seen: bool) -> bool {
+    !already_seen && saved.is_some_and(|s| !s.data.is_null())
+}
+
+fn read_accounts(vault_path: &str) -> HashMap<String, SavedCharacter> {
+    let file = std::path::Path::new(vault_path).join(".grimoire").join("player_accounts.json");
+    std::fs::read_to_string(file).ok()
+        .and_then(|c| serde_json::from_str(&c).ok())
+        .unwrap_or_default()
+}
+
+// Ordre des verrous : current_vault_path, puis saved_characters, puis players.
+// Le chemin reste verrouillé pendant la lecture/écriture : un changement de campagne
+// simultané ne peut pas envoyer les fiches de l'une dans le fichier de l'autre.
 async fn load_saved_characters_from_disk(state: &std::sync::Arc<ServerInner>) {
-    let vp_opt = state.current_vault_path.lock().await.clone();
-    if let Some(vp) = vp_opt {
-        let file_path = std::path::Path::new(&vp).join(".grimoire").join("player_accounts.json");
-        if file_path.exists() {
-            if let Ok(content) = std::fs::read_to_string(&file_path) {
-                if let Ok(loaded) = serde_json::from_str::<HashMap<String, SavedCharacter>>(&content) {
-                    let mut chars = state.saved_characters.lock().await;
-                    for (k, v) in loaded {
-                        chars.entry(k).or_insert(v);
-                    }
-                }
-            }
+    let vault = state.current_vault_path.lock().await;
+    if let Some(vp) = vault.as_deref() {
+        let mut chars = state.saved_characters.lock().await;
+        for (k, v) in read_accounts(vp) {
+            chars.entry(k).or_insert(v);
         }
     }
 }
 
+/// Remplace les fiches en mémoire. Retourne les fiches à envoyer et les joueurs à déconnecter.
+fn replace_campaign(
+    chars: &mut HashMap<String, SavedCharacter>,
+    players: &mut HashMap<String, PlayerInfo>,
+    new: HashMap<String, SavedCharacter>,
+) -> (Vec<(String, serde_json::Value)>, Vec<String>) {
+    let old = std::mem::replace(chars, new);
+    let (mut restore, mut refuse) = (vec![], vec![]);
+    for p in players.values_mut() {
+        p.character = serde_json::Value::Null;
+        p.character_path = None;
+        p.conditions.clear();
+        p.active_turn = false;
+        p.pending_xp = None;
+        let name = p.name.trim().to_lowercase();
+        let Some((key, saved)) = chars.iter().find(|(k, _)| k.trim().to_lowercase() == name) else { continue };
+        // Le mot de passe de la nouvelle campagne doit avoir été prouvé dans l'ancienne.
+        let pwd = saved.password.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        let proven = old.get(&p.name).and_then(|o| o.password.as_deref()).map(str::trim);
+        if *key != p.name || (pwd.is_some() && pwd != proven) {
+            refuse.push(p.id.clone());
+        } else if !saved.data.is_null() {
+            p.character = saved.data.clone();
+            p.character_path = saved.path.clone();
+            restore.push((p.id.clone(), saved.data.clone()));
+        }
+    }
+    (restore, refuse)
+}
+
+/// Change de campagne : les fiches de l'ancienne sont oubliées (elles restent sur son disque).
+/// Les téléphones connectés reçoivent leur fiche de la nouvelle campagne. On ne les
+/// déconnecte pas, car à la reconnexion ils renverraient la fiche de l'ancienne.
+async fn switch_campaign(state: &std::sync::Arc<ServerInner>, vault_path: String) {
+    let (restore, refuse) = {
+        let mut vault = state.current_vault_path.lock().await;
+        // Même campagne, ou première ouverture : simple chargement plus bas.
+        let changes = if vault.as_ref().is_some_and(|old| *old != vault_path) {
+            let mut chars = state.saved_characters.lock().await;
+            let mut players = state.players.lock().await;
+            let changes = replace_campaign(&mut chars, &mut players, read_accounts(&vault_path));
+            // Seuls ceux qui reçoivent leur nouvelle fiche ont un téléphone à jour.
+            *state.seen_players.lock().await = changes.0.iter()
+                .filter_map(|(id, _)| players.get(id)).map(|p| p.name.clone()).collect();
+            changes
+        } else {
+            Default::default()
+        };
+        *vault = Some(vault_path);
+        changes
+    };
+    load_saved_characters_from_disk(state).await;
+    for (id, data) in restore {
+        if let Ok(msg) = serde_json::to_string(&WsEnvelope { event: "restore_character".into(), data }) {
+            send_to_player(state, &id, msg).await;
+        }
+    }
+    // Retirer l'émetteur ferme la connexion : le joueur devra s'identifier à nouveau.
+    for id in refuse { state.unicast_tx.lock().await.remove(&id); }
+    broadcast_group_state(state).await;
+}
+
 async fn save_characters_to_disk(state: &std::sync::Arc<ServerInner>) {
-    let vp_opt = state.current_vault_path.lock().await.clone();
-    if let Some(vp) = vp_opt {
-        let grimoire_dir = std::path::Path::new(&vp).join(".grimoire");
+    let vault = state.current_vault_path.lock().await;
+    if let Some(vp) = vault.as_deref() {
+        let grimoire_dir = std::path::Path::new(vp).join(".grimoire");
         let _ = std::fs::create_dir_all(&grimoire_dir);
         let file_path = grimoire_dir.join("player_accounts.json");
         let chars = state.saved_characters.lock().await.clone();
@@ -113,6 +187,7 @@ fn get_server() -> &'static std::sync::Arc<ServerInner> {
             current_vault_path: Mutex::new(None),
             game_config: Mutex::new(None),
             saved_characters: Mutex::new(HashMap::new()),
+            seen_players: Mutex::new(HashSet::new()),
             unicast_tx: Mutex::new(HashMap::new()),
         })
     })
@@ -314,8 +389,7 @@ pub async fn set_game_config(config: serde_json::Value) -> Result<(), String> {
 #[tauri::command]
 pub async fn set_server_vault_path(vault_path: String) -> Result<(), String> {
     let srv = get_server();
-    *srv.current_vault_path.lock().await = Some(vault_path);
-    load_saved_characters_from_disk(srv).await;
+    switch_campaign(srv, vault_path).await;
     Ok(())
 }
 
@@ -745,8 +819,9 @@ pub async fn get_saved_player_accounts() -> Result<Vec<PlayerAccountSummary>, St
     let srv = get_server();
     load_saved_characters_from_disk(srv).await;
 
-    let players = srv.players.lock().await;
+    // Même ordre de verrous que switch_campaign
     let chars = srv.saved_characters.lock().await;
+    let players = srv.players.lock().await;
 
     let mut result = Vec::new();
 
@@ -1502,6 +1577,10 @@ async fn handle_ws(mut socket: WebSocket, state: std::sync::Arc<ServerInner>) {
         let _ = socket.send(Message::Text(msg)).await;
     }
 
+    let already_seen = !state.seen_players.lock().await.insert(final_name.clone());
+    let mut ignore_sheet = ignore_phone_sheet(matched_account.as_ref().map(|(_, s)| s), already_seen);
+    let joined_at = std::time::Instant::now();
+
     // Restore saved character if player reconnects with same name
     if let Some((_, saved)) = matched_account {
         {
@@ -1531,13 +1610,20 @@ async fn handle_ws(mut socket: WebSocket, state: std::sync::Arc<ServerInner>) {
             }
             // Message privé ciblé pour ce joueur uniquement (send_to_player)
             msg = unicast_rx.recv() => {
-                if let Some(text) = msg { if socket.send(Message::Text(text)).await.is_err() { break; } }
+                match msg {
+                    Some(text) => if socket.send(Message::Text(text)).await.is_err() { break; },
+                    None => break, // déconnecté par switch_campaign
+                }
             }
             // Message from player → server
             msg = socket.recv() => {
                 match msg {
                     Some(Ok(Message::Text(raw))) => {
                         if let Ok(env) = serde_json::from_str::<WsEnvelope>(&raw) {
+                            if ignore_sheet && env.event == "character_update" {
+                                ignore_sheet = false;
+                                if joined_at.elapsed() < Duration::from_secs(5) { continue; }
+                            }
                             handle_player_message(&state, &player_id, &final_name, env).await;
                         }
                     }
@@ -1827,14 +1913,14 @@ async fn broadcast_group_state(state: &std::sync::Arc<ServerInner>) {
 
 // ── Utilities ─────────────────────────────────────────────────────────────────
 
-fn local_ip() -> Option<String> {
+pub(crate) fn local_ip() -> Option<String> {
     use std::net::UdpSocket;
     let sock = UdpSocket::bind("0.0.0.0:0").ok()?;
     sock.connect("8.8.8.8:80").ok()?;
     sock.local_addr().ok().map(|a| a.ip().to_string())
 }
 
-fn generate_qr_svg(url: &str) -> String {
+pub(crate) fn generate_qr_svg(url: &str) -> String {
     use qrcode::QrCode;
     use qrcode::render::svg;
     match QrCode::new(url.as_bytes()) {
@@ -1883,5 +1969,50 @@ mod mdns_tests {
         let (port, addrs) = trouve.expect("table Grimoire introuvable en mDNS");
         assert_eq!(port, 7438);
         assert!(addrs.contains(&ip), "adresse annoncée {addrs:?}, attendue {ip}");
+    }
+}
+
+#[cfg(test)]
+mod campaign_tests {
+    use super::*;
+
+    fn fiche(nom: &str, pwd: Option<&str>) -> SavedCharacter {
+        SavedCharacter { data: serde_json::json!({ "nom": nom }), path: None, password: pwd.map(String::from) }
+    }
+
+    #[test]
+    fn la_fiche_de_la_campagne_est_prioritaire_a_la_connexion() {
+        let vide = SavedCharacter { data: serde_json::Value::Null, path: None, password: None };
+        assert!(ignore_phone_sheet(Some(&fiche("Ana B", None)), false));
+        assert!(!ignore_phone_sheet(Some(&fiche("Ana B", None)), true), "coupure réseau");
+        assert!(!ignore_phone_sheet(Some(&vide), false), "compte sans fiche");
+        assert!(!ignore_phone_sheet(None, false), "nouveau joueur");
+    }
+
+    #[test]
+    fn les_fiches_ne_passent_pas_d_une_campagne_a_l_autre() {
+        let mut chars = HashMap::from([
+            ("Ana".into(), fiche("Ana A", None)), ("Bo".into(), fiche("Bo A", None)),
+            ("Cy".into(), fiche("Cy A", None)), ("Di".into(), fiche("Di A", Some("ok"))),
+        ]);
+        let mut players: HashMap<String, PlayerInfo> = ["Ana", "Bo", "Cy", "Di"].into_iter().map(|n| (n.to_string(), PlayerInfo {
+            id: n.into(), name: n.into(), character: chars[n].data.clone(), character_path: Some("a.md".into()),
+            conditions: vec!["poison".into()], active_turn: true, pending_xp: Some(1),
+        })).collect();
+        let b = HashMap::from([
+            ("Ana".into(), fiche("Ana B", None)), ("Cy".into(), fiche("Cy B", Some("secret"))),
+            ("Di".into(), fiche("Di B", Some("ok"))),
+        ]);
+
+        let (mut restore, refuse) = replace_campaign(&mut chars, &mut players, b);
+
+        assert_eq!(chars.len(), 3, "Bo ne doit pas arriver dans la nouvelle campagne");
+        assert_eq!(chars["Ana"].data["nom"], "Ana B");
+        restore.sort_by(|x, y| x.0.cmp(&y.0));
+        assert_eq!(restore.iter().map(|r| r.0.as_str()).collect::<Vec<_>>(), ["Ana", "Di"]);
+        assert_eq!(refuse, ["Cy"], "mot de passe non prouvé");
+        assert_eq!(players["Ana"].character["nom"], "Ana B");
+        assert!(players["Bo"].character.is_null() && players["Bo"].conditions.is_empty());
+        assert!(players["Cy"].character.is_null());
     }
 }

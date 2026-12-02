@@ -278,6 +278,8 @@ export interface OllamaStatus {
   binary_exists: boolean;
   server_running: boolean;
   models: string[];
+  /** Grimoire embarque son propre moteur (llama.cpp) : Ollama est facultatif. */
+  embedded: boolean;
 }
 
 export async function askOllama(prompt: string, model: string, systemPrompt: string): Promise<string> {
@@ -292,7 +294,7 @@ export async function getOllamaModels(): Promise<string[]> {
 
 export async function checkOllamaStatus(): Promise<OllamaStatus> {
   if (!isTauri()) {
-    return { binary_exists: false, server_running: false, models: [] };
+    return { binary_exists: false, server_running: false, models: [], embedded: false };
   }
   return invoke('check_ollama_status');
 }

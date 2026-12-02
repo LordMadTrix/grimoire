@@ -78,5 +78,12 @@ commands.allow = [
   "transcribe_status",
   "transcribe_download_model",
   "transcribe_open_bin_folder",
-  "transcribe_audio"
+  "transcribe_audio",
+  "ia_list_parties",
+  "ia_load_partie",
+  "ia_save_partie",
+  "ia_ask",
+  "ia_server_start",
+  "ia_server_stop",
+  "ia_send"
 ]

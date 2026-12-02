@@ -19,15 +19,23 @@
   let pullStatus = $state('');
   let isInstallingModel = $state(false);
   
+  let embedded = $state(false);
   let selectedModel = $state('gemma2:2b');
   let errorMsg = $state('');
   let copiedCmd = $state(false);
   
-  const modelsOptions = [
+  // Identifiants du catalogue Rust (moteur.rs)
+  const embeddedOptions = [
+    { id: 'Qwen3-4B-Instruct-2507-Q4_K_M', name: 'Qwen 3 (4B)', desc: 'Léger et rapide. Pour corriger, décrire et créer des PNJ.', size: '~2,5 Go' },
+    { id: 'Qwen3-8B-Q4_K_M', name: 'Qwen 3 (8B)', desc: 'Plus précis. Carte graphique de 8 Go conseillée.', size: '~5 Go' },
+    { id: 'Qwen3-14B-Q4_K_M', name: 'Qwen 3 (14B)', desc: 'Le plus adapté au mode MJ IA. Carte graphique de 12 Go conseillée.', size: '~9 Go' }
+  ];
+  const ollamaOptions = [
     { id: 'gemma2:2b', name: 'Gemma 2 (2B)', desc: 'Recommandé. Excellent en français, très précis et léger (1.4 Go).', size: '~1.4 Go' },
     { id: 'llama3.2:1b', name: 'Llama 3.2 (1B)', desc: 'Ultra-rapide. Idéal pour ordinateurs portables et configurations modestes (1.2 Go).', size: '~1.2 Go' },
     { id: 'llama3.2:3b', name: 'Llama 3.2 (3B)', desc: 'Plus créatif. Idéal avec une carte graphique dédiée (2.0 Go).', size: '~2.0 Go' }
   ];
+  const modelsOptions = $derived(embedded ? embeddedOptions : ollamaOptions);
 
   let unlistenDownload: (() => void) | null = null;
   let unlistenPull: (() => void) | null = null;
@@ -98,6 +106,7 @@
   });
 
   function isModelInstalled(id: string): boolean {
+    if (embedded) return existingModels.includes(id);
     return existingModels.some(m => m === id || m.startsWith(id) || id.startsWith(m) || m.split(':')[0] === id.split(':')[0]);
   }
 
@@ -107,6 +116,8 @@
       binaryExists = status.binary_exists;
       serverRunning = status.server_running;
       existingModels = status.models;
+      embedded = status.embedded;
+      if (embedded && !existingModels.length && !embeddedOptions.some(o => o.id === selectedModel)) selectedModel = embeddedOptions[0].id;
       if (existingModels && existingModels.length > 0) {
         const match = existingModels.find(m => m === selectedModel || m.startsWith(selectedModel) || selectedModel.startsWith(m) || m.split(':')[0] === selectedModel.split(':')[0]);
         if (match) {
@@ -164,14 +175,16 @@
 
     isInstallingModel = true;
     pullPercent = 0;
-    pullStatus = "Connexion au moteur Ollama...";
+    pullStatus = 'Connexion...';
     errorMsg = '';
 
     try {
-      await pullOllamaModel(selectedModel);
+      const wanted = selectedModel;
+      await pullOllamaModel(wanted);
       // Confirmer que le modèle est bien présent
       await refreshStatus();
-      setAiModel(selectedModel);
+      selectedModel = wanted;
+      setAiModel(wanted);
       step = 'complete';
     } catch (err: any) {
       errorMsg = typeof err === 'string' ? err : (err?.message || `Erreur d'installation : ${err}`);
@@ -238,8 +251,8 @@
               <div class="feature-item">
                 <span class="feat-icon">⚙️</span>
                 <div class="feat-text">
-                  <strong>Standard Ollama (Port 11434)</strong>
-                  <p>Compatible avec votre installation existante ou configuré automatiquement par Grimoire.</p>
+                  <strong>{embedded ? 'Moteur inclus dans Grimoire' : 'Standard Ollama (Port 11434)'}</strong>
+                  <p>{embedded ? `Rien d'autre à installer : il reste à choisir un modèle.` : 'Compatible avec votre installation existante ou configuré automatiquement par Grimoire.'}</p>
                 </div>
               </div>
             </div>
@@ -315,7 +328,7 @@
             <div class="step-progress">
               <h3>Téléchargement du Modèle : <span class="model-badge">{selectedModel}</span></h3>
               <p class="desc">
-                Ollama télécharge les neurones de l'IA ({modelsOptions.find(m => m.id === selectedModel)?.size || '1-2 Go'}).
+                Grimoire télécharge le modèle d'IA ({modelsOptions.find(m => m.id === selectedModel)?.size || '1-2 Go'}).
                 Veuillez patienter pendant le téléchargement.
               </p>
               
@@ -393,13 +406,16 @@
             <div class="success-icon">✨</div>
             <h3>Votre IA Locale est Prête !</h3>
             <p class="desc">
-              Le moteur Ollama est opérationnel et le modèle <strong>{selectedModel}</strong> est configuré pour vos créations.
+              Le moteur {embedded ? 'de Grimoire' : 'Ollama'} est opérationnel et le modèle <strong>{selectedModel}</strong> est configuré pour vos créations.
             </p>
             
             <div class="info-card">
               💡 <strong>Astuce :</strong> Vous pouvez lancer des générations automatiques de texte dans l'éditeur de notes à tout moment en utilisant le raccourci <kbd>Ctrl</kbd> + <kbd>J</kbd> !
             </div>
 
+            <div class="actions">
+              <button class="btn-secondary" onclick={() => { step = 'download_model'; }}>Choisir un autre modèle</button>
+            </div>
             <div class="actions full">
               <button class="btn-primary full" onclick={finish}>
                 Commencer à utiliser Grimoire

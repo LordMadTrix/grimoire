@@ -920,7 +920,7 @@
           🔗 {backlinks.length}
         </button>
         <button onclick={() => document.dispatchEvent(new CustomEvent('trigger-ai'))} class="save-btn ai-btn" title="Générer avec l'IA (Ctrl+J). Sur ligne vide : résume tout le document.">
-          🪄 Ollama
+          🪄 IA
         </button>
         <button onclick={() => narrationStudioStore.open(getActiveContent())} class="save-btn ai-btn" style="background: rgba(99, 102, 241, 0.18); border-color: rgba(99, 102, 241, 0.45); color: #c7d2fe;" title="Ouvrir le Studio de Narration & Voix IA multi-acteurs pour cette note">
           🎙️ Narration IA
@@ -1568,7 +1568,7 @@
         <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>S</kbd> Sauvegarder</div>
         <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>I</kbd> Gras / Italique</div>
         <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>K</kbd> Lien wiki [[ ]]</div>
-        <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>J</kbd> Générer avec Ollama</div>
+        <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>J</kbd> Générer avec l’IA</div>
         <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>Clic</kbd> Suivre un lien wiki</div>
       </div>
     </div>
@@ -2008,7 +2008,7 @@
                 <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Palette de commande & recherche</td></tr>
                 <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd></td><td>Rechercher dans la note active</td></tr>
                 <tr><td><kbd>Ctrl</kbd> + <kbd>H</kbd></td><td>Rechercher & Remplacer</td></tr>
-                <tr><td><kbd>Ctrl</kbd> + <kbd>J</kbd></td><td>Génération IA locale (Ollama)</td></tr>
+                <tr><td><kbd>Ctrl</kbd> + <kbd>J</kbd></td><td>Génération IA locale</td></tr>
                 <tr><td><kbd>F11</kbd> / <kbd>Échap</kbd></td><td>Activer / Quitter le mode Zen</td></tr>
                 <tr><td><kbd>Ctrl</kbd> + Clic</td><td>Suivre un [[lien]] ou carte VTT</td></tr>
               </tbody>

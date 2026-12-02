@@ -34,7 +34,7 @@
   import { notifStore } from '$lib/stores/notifications.svelte';
   import { checkForCatalogUpdates } from '$lib/stores/celestialCache';
   import { getAiModel, setAiModel } from '$lib/stores/settings.svelte';
-  import { isTauri, openVault, reindex, openPlayerView, listMonitors, readFile, writeFile, writeFileBase64, createDirectory, emitToPlayerView, openMapEditor, checkOllamaStatus, setServerVaultPath, getServerStatus, getPlayerConnections } from '$lib/api';
+  import { isTauri, openVault, reindex, openPlayerView, closePlayerView, listMonitors, readFile, writeFile, writeFileBase64, createDirectory, emitToPlayerView, openMapEditor, checkOllamaStatus, setServerVaultPath, getServerStatus, getPlayerConnections } from '$lib/api';
   import { mobileServerStore } from '$lib/stores/mobileServer.svelte';
   import { loadGameConfig } from '$lib/stores/gameConfig.svelte';
   import type { MonitorInfo } from '$lib/api';
@@ -44,12 +44,13 @@
     addGmPin, removeGmPin, revealGmPin,
     addSpell, removeSpell, clearSpells,
     addDrawPath,
-    saveGmSession, loadGmSession,
+    saveGmSession, loadGmSession, resetVttScene,
     addMapScene, switchMapScene, removeMapScene, renameMapScene,
     syncCombatantsToPlayerView, addCombatLogEntry, updatePlayerHpByName,
   } from '$lib/stores/vtt.svelte';
   import { loadAndDisplayMap } from '$lib/services/mapResolver';
   import { listen } from '$lib/tauriEvent';
+  import { switchMode } from '$lib/mode';
 
   function handleSpellPlace(x: number, y: number, radius?: number, angle?: number, length?: number) {
     addSpell({
@@ -198,6 +199,8 @@
   let isZenMode = $state(false);
   let rollTablesRef = $state<any>(null);
   let sessionSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  // Pas d'enregistrement automatique avant la fin du chargement : il écraserait la session du coffre.
+  let sessionReady = $state(false);
   let playerSyncTimer: ReturnType<typeof setTimeout> | null = null;
   let mapRoll = $state<{ text: string; seq: number } | null>(null);
   let mapRollSeq = 0;
@@ -271,7 +274,7 @@
     schedulePlayerViewSync();
 
     const vp = getVaultPath();
-    if (!vp) return;
+    if (!vp || !sessionReady) return;
     if (sessionSaveTimer) clearTimeout(sessionSaveTimer);
     sessionSaveTimer = setTimeout(() => {
       saveGmSession(vp);
@@ -550,14 +553,31 @@
     };
   });
 
+  /**
+   * Ouvre un coffre. Si un autre était ouvert, on l'enregistre puis on recharge la page :
+   * aucun état en mémoire (carte, pions, PNJ, scènes, note ouverte) ne passe de l'un à l'autre.
+   */
   async function loadVault(vaultPath: string) {
+    const tree = await openVault(vaultPath); // échoue avant tout changement si le dossier est illisible
+    const current = getVaultPath();
+    if (current && current !== vaultPath) {
+      if (getIsDirty() && !window.confirm('La note ouverte contient des modifications non enregistrées. Changer de coffre sans les enregistrer ?')) return;
+      if (sessionSaveTimer) { clearTimeout(sessionSaveTimer); sessionSaveTimer = null; }
+      if (sessionReady) await saveGmSession(current);
+      sessionReady = false;
+      resetVttScene(true); // vide aussi la vue joueurs
+      localStorage.setItem('last_vault_path', vaultPath);
+      window.location.reload();
+      return;
+    }
+    sessionReady = false;
     setVaultPath(vaultPath);
-    const tree = await openVault(vaultPath);
     setVaultTree(tree);
     await reindex(vaultPath);
     localStorage.setItem('last_vault_path', vaultPath);
     await emitToPlayerView('sync_vault_path', { path: vaultPath });
     await loadGmSession(vaultPath);
+    sessionReady = true;
     // Charger la config du système de jeu (addon)
     await loadGameConfig(vaultPath);
     // Pousser le chemin du vault vers le serveur mobile (carnet MJ)
@@ -649,6 +669,17 @@
       statusMessage = `Erreur: ${err}`;
       setTimeout(() => { statusMessage = ''; }, 3000);
     }
+  }
+
+  /** Passe au mode MJ IA : on enregistre et on ferme tout ce qui touche à la campagne. */
+  async function goToIaMode() {
+    if (getIsDirty() && !window.confirm('La note ouverte contient des modifications non enregistrées. Passer au mode MJ IA sans les enregistrer ?')) return;
+    if (sessionSaveTimer) { clearTimeout(sessionSaveTimer); sessionSaveTimer = null; }
+    const vp = getVaultPath();
+    if (vp && sessionReady) await saveGmSession(vp);
+    await closePlayerView().catch(() => {});
+    await mobileServerStore.stop();
+    switchMode('ia');
   }
 
   function launchPlayerView() {
@@ -753,6 +784,15 @@
     } else if ((e.ctrlKey || e.metaKey) && e.key === 't') {
       e.preventDefault();
       rollTablesRef?.toggle();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j' && !e.defaultPrevented) {
+      // Curseur hors du texte : sans ceci, WebView2 ouvre son panneau de téléchargements.
+      // (Dans le texte, CodeMirror a déjà traité la touche.)
+      e.preventDefault();
+      if (document.querySelector('.cm-editor')) {
+        document.dispatchEvent(new CustomEvent('trigger-ai'));
+      } else {
+        notifStore.add('🪄', 'IA', 'Ouvrez une note en mode édition pour utiliser Ctrl+J.', 'info', 3500);
+      }
     }
   }
 </script>
@@ -806,6 +846,9 @@
         <span class="logo-icon">📜</span>
         <span class="logo-text">Grimoire</span>
       </div>
+      <button class="mode-switch" onclick={goToIaMode} title="Les parties du MJ IA sont totalement séparées de vos campagnes">
+        Mode MJ humain · passer au MJ IA
+      </button>
     </div>
 
     {#if getVaultPath()}
@@ -1079,6 +1122,8 @@
   }
 
   .logo-icon { font-size: 24px; }
+
+  .mode-switch { width: 100%; margin-top: 10px; padding: 6px; border-radius: 6px; font-size: 12px; }
 
   .logo-text {
     font-size: 20px;
