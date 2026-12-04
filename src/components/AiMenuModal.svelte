@@ -12,12 +12,12 @@
   let {
     targetText = '',
     fullDocText = '',
-    onApply = (text: string, mode: 'replace' | 'insert_below') => {},
+    onApply = (text: string, mode: 'replace' | 'replace_all' | 'insert_below') => {},
     onClose = () => {}
   }: {
     targetText: string;
     fullDocText?: string;
-    onApply: (text: string, mode: 'replace' | 'insert_below') => void;
+    onApply: (text: string, mode: 'replace' | 'replace_all' | 'insert_below') => void;
     onClose: () => void;
   } = $props();
 
@@ -113,7 +113,10 @@
 
   function applyResult(mode: 'replace' | 'insert_below') {
     if (!generatedResult) return;
-    onApply(generatedResult, mode);
+    // Curseur sur une ligne vide : c'est toute la note qui a été corrigée, donc toute la note
+    // qu'on remplace. Un texte inventé, lui, ne doit jamais écraser la note entière.
+    const wholeNote = mode === 'replace' && lastAction === 'correct' && !targetText.trim() && !!fullDocText.trim();
+    onApply(generatedResult, wholeNote ? 'replace_all' : mode);
     onClose();
   }
 

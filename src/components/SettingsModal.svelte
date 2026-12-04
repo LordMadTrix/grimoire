@@ -77,7 +77,7 @@
     try {
       models = await getOllamaModels();
       if (models.length === 0) {
-        errorMsg = "Aucun modèle trouvé sur Ollama.";
+        errorMsg = "Aucun modèle d'IA installé.";
       } else {
         const match = models.find(m => m === currentModel || m.startsWith(currentModel) || currentModel.startsWith(m));
         if (match) {
@@ -89,7 +89,7 @@
         }
       }
     } catch (e) {
-      errorMsg = "Impossible de se connecter à Ollama (est-il bien lancé ?).";
+      errorMsg = "Impossible de lister les modèles d'IA.";
       console.error(e);
     } finally {
       isLoadingModels = false;
@@ -118,7 +118,7 @@
     <h2>⚙️ Paramètres du Grimoire</h2>
 
     <section class="settings-section">
-      <h3>IA Locale (Ollama)</h3>
+      <h3>IA Locale</h3>
       
       <div class="form-group">
         <label for="ai-model">Modèle d'IA</label>
@@ -144,7 +144,7 @@
             </button>
           </div>
         {/if}
-        <small>Le modèle qui rédigera vos descriptions (doit être installé via Ollama).</small>
+        <small>Le modèle qui rédigera vos descriptions (téléchargé par Grimoire ou par Ollama).</small>
       </div>
 
       <div class="form-group">

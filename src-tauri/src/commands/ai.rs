@@ -4,6 +4,8 @@ use std::io::{self, Write};
 use std::path::Path;
 use tauri::{Emitter, Manager};
 
+use super::moteur;
+
 #[derive(Serialize, Deserialize)]
 pub struct OllamaRequest {
     pub model: String,
@@ -33,6 +35,8 @@ pub struct OllamaStatus {
     pub binary_exists: bool,
     pub server_running: bool,
     pub models: Vec<String>,
+    /// Grimoire embarque son propre moteur : Ollama est facultatif.
+    pub embedded: bool,
 }
 
 pub fn find_ollama_binary(app_handle: Option<&tauri::AppHandle>) -> Option<std::path::PathBuf> {
@@ -197,6 +201,7 @@ fn spawn_ollama_server(
     if let Some(dir) = models_dir {
         child.env("OLLAMA_MODELS", dir);
     }
+    moteur::proteger_sockets();
     child
         .spawn()
         .map(|_| ())
@@ -274,6 +279,21 @@ pub async fn ensure_ollama_running(app_handle: Option<&tauri::AppHandle>, client
     Err("Le serveur Ollama a été démarré mais ne répond pas après 15 secondes. Vérifiez vos logs ou lancez 'ollama serve' dans un terminal.".to_string())
 }
 
+/// Modèles du moteur embarqué, puis ceux que seul Ollama connaît.
+fn fusionner(embarques: Vec<moteur::Modele>, ollama: Vec<String>) -> Vec<String> {
+    let mut noms: Vec<String> = embarques.into_iter().map(|m| m.nom).collect();
+    for n in ollama { if !noms.contains(&n) { noms.push(n); } }
+    noms
+}
+
+/// Correspondance exacte d'abord, puis partielle (« llama3.2 » → « llama3.2:1b »), sinon le premier.
+fn choisir_modele<'a>(modeles: &'a [moteur::Modele], demande: &str) -> Option<&'a moteur::Modele> {
+    modeles.iter().find(|m| m.nom.eq_ignore_ascii_case(demande))
+        .or_else(|| modeles.iter().find(|m| !demande.is_empty()
+            && (m.nom.starts_with(demande) || demande.starts_with(&m.nom) || m.nom.split(':').next() == demande.split(':').next())))
+        .or_else(|| modeles.first())
+}
+
 #[tauri::command]
 pub async fn check_ollama_status(app_handle: tauri::AppHandle) -> Result<OllamaStatus, String> {
     let client = reqwest::Client::builder()
@@ -303,10 +323,12 @@ pub async fn check_ollama_status(app_handle: tauri::AppHandle) -> Result<OllamaS
         (false, Vec::new())
     };
 
+    let embedded = moteur::binaire(&app_handle).is_some();
     Ok(OllamaStatus {
-        binary_exists: binary_exists || server_running,
-        server_running,
-        models,
+        binary_exists: embedded || binary_exists || server_running,
+        server_running: embedded || server_running,
+        models: fusionner(moteur::modeles(&app_handle), models),
+        embedded,
     })
 }
 
@@ -465,6 +487,9 @@ fn extract_zip(reader: impl io::Read + io::Seek, target_dir: &Path) -> Result<()
 
 #[tauri::command]
 pub async fn pull_ollama_model(app_handle: tauri::AppHandle, model_name: String) -> Result<(), String> {
+    if moteur::au_catalogue(&model_name) {
+        return moteur::telecharger(&app_handle, &model_name).await;
+    }
     let client = reqwest::Client::builder()
         .no_proxy()
         .timeout(std::time::Duration::from_secs(3600)) // Up to 1 hour for large model downloads
@@ -534,6 +559,29 @@ pub async fn pull_ollama_model(app_handle: tauri::AppHandle, model_name: String)
 
 #[tauri::command]
 pub async fn ask_ollama(app_handle: tauri::AppHandle, prompt: String, model: String, system_prompt: String) -> Result<String, String> {
+    // 1. Moteur embarqué. 2. Ollama, s'il est installé et que le moteur n'a pas pu charger le modèle.
+    let embarques = moteur::modeles(&app_handle);
+    if let Some(m) = choisir_modele(&embarques, &model) {
+        let mut messages = vec![];
+        if !system_prompt.trim().is_empty() {
+            messages.push(moteur::MessageIa { role: "system".into(), content: system_prompt.clone() });
+        }
+        messages.push(moteur::MessageIa { role: "user".into(), content: prompt.clone() });
+        match moteur::repondre(&app_handle, m, &messages, None).await {
+            Ok(r) => {
+                let _ = app_handle.emit("ollama-model-active", &m.nom);
+                return Ok(r);
+            }
+            Err(moteur::Echec::Reponse(e)) => return Err(e),
+            Err(moteur::Echec::Demarrage(e)) => {
+                log::warn!("Moteur embarqué : {e}");
+                if find_ollama_binary(Some(&app_handle)).is_none() { return Err(e); }
+            }
+        }
+    } else if moteur::binaire(&app_handle).is_some() && find_ollama_binary(Some(&app_handle)).is_none() {
+        return Err("Aucun modèle d'IA n'est installé. Ouvrez les Réglages pour en télécharger un.".to_string());
+    }
+
     let client = reqwest::Client::builder()
         .no_proxy()
         .timeout(std::time::Duration::from_secs(180))
@@ -601,6 +649,10 @@ pub async fn ask_ollama(app_handle: tauri::AppHandle, prompt: String, model: Str
 
 #[tauri::command]
 pub async fn get_ollama_models(app_handle: tauri::AppHandle) -> Result<Vec<String>, String> {
+    // Avec le moteur embarqué, inutile de démarrer Ollama pour lister.
+    if moteur::binaire(&app_handle).is_some() {
+        return Ok(check_ollama_status(app_handle).await?.models);
+    }
     let client = reqwest::Client::builder()
         .no_proxy()
         .timeout(std::time::Duration::from_secs(5))

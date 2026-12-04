@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
+    "fetch:llama": "node scripts/fetch-llama.mjs",
     "sync:companion": "node scripts/sync-companion.mjs",
     "manifest:winget": "bash scripts/generate-winget-manifest.sh"
   },

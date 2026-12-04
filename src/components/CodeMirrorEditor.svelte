@@ -784,9 +784,15 @@
     showAiMenu = true;
   }
 
-  function handleAiApply(text: string, mode: 'replace' | 'insert_below') {
+  function handleAiApply(text: string, mode: 'replace' | 'replace_all' | 'insert_below') {
     if (!view) return;
-    if (mode === 'replace') {
+    if (mode === 'replace_all') {
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: text },
+        selection: { anchor: 0 },
+        scrollIntoView: true
+      });
+    } else if (mode === 'replace') {
       view.dispatch({
         changes: {
           from: aiSelectionRange.from,
