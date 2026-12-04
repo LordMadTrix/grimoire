@@ -85,5 +85,9 @@ commands.allow = [
   "ia_ask",
   "ia_server_start",
   "ia_server_stop",
-  "ia_send"
+  "ia_send",
+  "ia_set_carte",
+  "ia_list_cartes",
+  "ia_vision_dispo",
+  "ia_voir"
 ]

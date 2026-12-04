@@ -112,6 +112,14 @@ pub async fn ia_ask(app: AppHandle, model: String, messages: Vec<MessageIa>, sch
         .ok_or_else(|| "Réponse vide du modèle".into())
 }
 
+#[tauri::command]
+pub fn ia_vision_dispo(app: AppHandle) -> bool { moteur::vision_dispo(&app) }
+
+#[tauri::command]
+pub async fn ia_voir(app: AppHandle, images: Vec<String>, texte: String, schema: serde_json::Value) -> Result<String, String> {
+    moteur::voir(&app, &images, &texte, &schema).await
+}
+
 // ── Serveur des téléphones ───────────────────────────────────────────────────
 
 #[derive(Serialize, Deserialize)]
@@ -126,6 +134,8 @@ struct Serveur {
     /// Nom → jeton du téléphone : empêche de prendre le personnage d'un autre.
     jetons: Mutex<HashMap<String, String>>,
     arret: Mutex<Option<oneshot::Sender<()>>>,
+    /// Image du lieu actuel (JPEG), servie aux téléphones.
+    carte: Mutex<Vec<u8>>,
     /// Vers l'écran du MJ. Une fonction, pas un AppHandle : les tests restent sans interface graphique.
     vers_ecran: Mutex<Option<Box<dyn Fn(serde_json::Value) + Send + Sync>>>,
 }
@@ -142,7 +152,31 @@ async fn vers_mj(joueur: &str, event: &str, data: serde_json::Value) {
 fn routeur() -> Router {
     Router::new()
         .route("/", get(|| async { Html(PAGE_JOUEUR) }))
+        .route("/carte", get(|| async {
+            ([("content-type", "image/jpeg"), ("cache-control", "max-age=86400")], serveur().carte.lock().await.clone())
+        }))
         .route("/ws", get(|ws: WebSocketUpgrade| async { ws.on_upgrade(gerer_ws).into_response() }))
+}
+
+#[tauri::command]
+pub async fn ia_set_carte(image: Vec<u8>) -> Result<(), String> {
+    *serveur().carte.lock().await = image;
+    Ok(())
+}
+
+/// Images de cartes d'un dossier choisi par l'utilisateur, en chemins relatifs.
+#[tauri::command]
+pub fn ia_list_cartes(dossier: String) -> Result<Vec<String>, String> {
+    let base = Path::new(&dossier);
+    if !base.is_dir() { return Err("dossier introuvable".into()); }
+    Ok(walkdir::WalkDir::new(base).max_depth(6).sort_by_file_name().into_iter().flatten()
+        .filter(|e| e.file_type().is_file())
+        .filter(|e| e.path().extension().and_then(|x| x.to_str())
+            .is_some_and(|x| ["jpg", "jpeg", "png", "webp"].contains(&x.to_lowercase().as_str())))
+        // Au-delà de 40 Mo, l'image est trop lente à ouvrir en cours de partie.
+        .filter(|e| e.metadata().is_ok_and(|m| m.len() < 40_000_000))
+        .filter_map(|e| Some(e.path().strip_prefix(base).ok()?.to_str()?.replace('\\', "/")))
+        .take(5000).collect())
 }
 
 #[derive(Serialize)]
@@ -224,7 +258,7 @@ async fn gerer_ws(mut socket: WebSocket) {
             },
             entrant = socket.recv() => match entrant {
                 Some(Ok(Message::Text(t))) => if let Ok(e) = serde_json::from_str::<Enveloppe>(&t) {
-                    if matches!(e.event.as_str(), "fiche" | "action" | "jet") { vers_mj(&nom, &e.event, e.data).await; }
+                    if matches!(e.event.as_str(), "fiche" | "action" | "jet" | "trancher" | "destin" | "combat" | "table" | "question") { vers_mj(&nom, &e.event, e.data).await; }
                 },
                 Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
                 _ => {}

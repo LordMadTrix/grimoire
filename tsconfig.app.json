@@ -6,6 +6,8 @@
     "module": "esnext",
     "types": ["svelte", "vite/client"],
     "noEmit": true,
+    /* Les tests Node importent les modules de src/lib/ia tels quels */
+    "allowImportingTsExtensions": true,
     /**
      * Typecheck JS in `.svelte` and `.js` files by default.
      * Disable checkJs if you'd like to use dynamic types in JS.

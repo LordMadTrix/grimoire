@@ -134,7 +134,7 @@ pub(crate) fn proteger_sockets() {
 #[cfg(not(windows))]
 pub(crate) fn proteger_sockets() {}
 
-async fn demarrer(bin: &Path, modele: &Path, journal: &Path) -> Result<Actif, String> {
+async fn demarrer(bin: &Path, modele: &Path, mmproj: Option<&Path>, journal: &Path) -> Result<Actif, String> {
     let port = std::net::TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr()).map_err(|e| e.to_string())?.port();
     let cle = uuid::Uuid::new_v4().to_string();
     let sortie = std::fs::File::create(journal).map_err(|e| e.to_string())?;
@@ -147,6 +147,7 @@ async fn demarrer(bin: &Path, modele: &Path, journal: &Path) -> Result<Actif, St
         .stdout(sortie.try_clone().map_err(|e| e.to_string())?)
         .stderr(sortie)
         .kill_on_drop(true);
+    if let Some(v) = mmproj { cmd.arg("--mmproj").arg(v); }
     if let Some(d) = bin.parent() { cmd.current_dir(d); }
     #[cfg(windows)]
     cmd.creation_flags(0x08000000); // pas de fenêtre console
@@ -170,16 +171,16 @@ async fn demarrer(bin: &Path, modele: &Path, journal: &Path) -> Result<Actif, St
 
 /// Une réponse à la fois : le verrou est tenu pendant toute la génération, pour
 /// qu'un changement de modèle n'interrompe pas une réponse en cours.
-async fn generer(bin: &Path, modele: &Path, journal: &Path, messages: &[MessageIa], schema: Option<&serde_json::Value>) -> Result<String, Echec> {
+async fn generer(bin: &Path, modele: &Path, mmproj: Option<&Path>, journal: &Path, messages: serde_json::Value, temperature: f32, schema: Option<&serde_json::Value>) -> Result<String, Echec> {
     let mut actif = ACTIF.get_or_init(Default::default).lock().await;
     let pret = actif.as_mut().is_some_and(|a| a.modele == modele && matches!(a.enfant.try_wait(), Ok(None)));
     if !pret {
         if let Some(mut ancien) = actif.take() { let _ = ancien.enfant.kill().await; }
-        *actif = Some(demarrer(bin, modele, journal).await.map_err(Echec::Demarrage)?);
+        *actif = Some(demarrer(bin, modele, mmproj, journal).await.map_err(Echec::Demarrage)?);
     }
     let Some(a) = actif.as_ref() else { return Err(Echec::Demarrage("Moteur absent".into())) };
 
-    let mut corps = serde_json::json!({ "messages": messages, "temperature": 0.8, "max_tokens": 8192 });
+    let mut corps = serde_json::json!({ "messages": messages, "temperature": temperature, "max_tokens": 8192 });
     if let Some(s) = schema {
         corps["response_format"] = serde_json::json!({ "type": "json_schema", "json_schema": { "name": "reponse", "schema": s } });
     }
@@ -201,7 +202,29 @@ async fn generer(bin: &Path, modele: &Path, journal: &Path, messages: &[MessageI
 pub async fn repondre(app: &AppHandle, modele: &Modele, messages: &[MessageIa], schema: Option<&serde_json::Value>) -> Result<String, Echec> {
     let bin = binaire(app).ok_or_else(|| Echec::Demarrage("Moteur absent".into()))?;
     let journal = dossier_modeles(app).map_err(Echec::Demarrage)?.join("moteur.log");
-    generer(&bin, &modele.chemin, &journal, messages, schema).await
+    generer(&bin, &modele.chemin, None, &journal, serde_json::json!(messages), 0.8, schema).await
+}
+
+/// Modèle de vision (poids, projecteur), rangé à part : il ne doit pas être proposé comme MJ.
+fn modele_vision(app: &AppHandle) -> Option<(PathBuf, PathBuf)> {
+    let d = dossier_modeles(app).ok()?.join("vision");
+    let (poids, projecteur) = (d.join("Qwen3VL-4B-Instruct-Q4_K_M.gguf"), d.join("mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"));
+    (binaire(app).is_some() && poids.is_file() && projecteur.is_file()).then_some((poids, projecteur))
+}
+
+pub fn vision_dispo(app: &AppHandle) -> bool { modele_vision(app).is_some() }
+
+/// Décrit des images (URL « data: »). Température basse : il doit regarder, pas inventer.
+pub async fn voir(app: &AppHandle, images: &[String], texte: &str, schema: &serde_json::Value) -> Result<String, String> {
+    let (poids, projecteur) = modele_vision(app).ok_or("Modèle de vision absent")?;
+    let bin = binaire(app).ok_or("Moteur absent")?;
+    if images.iter().any(|i| !i.starts_with("data:image/")) { return Err("Image invalide".into()); }
+    let mut contenu: Vec<serde_json::Value> = images.iter()
+        .map(|u| serde_json::json!({ "type": "image_url", "image_url": { "url": u } })).collect();
+    contenu.push(serde_json::json!({ "type": "text", "text": texte }));
+    let journal = dossier_modeles(app)?.join("vision.log");
+    generer(&bin, &poids, Some(&projecteur), &journal, serde_json::json!([{ "role": "user", "content": contenu }]), 0.1, Some(schema)).await
+        .map_err(|e| match e { Echec::Demarrage(m) | Echec::Reponse(m) => m })
 }
 
 // ── Téléchargement des modèles ───────────────────────────────────────────────
@@ -311,7 +334,7 @@ mod tests {
         let schema = serde_json::json!({ "type": "object", "properties": { "ville": { "type": "string" } }, "required": ["ville"] });
         for _ in 0..2 {
             let t = Instant::now();
-            let r = match generer(&bin, &modele, &journal, &q("Capitale de la France ?"), Some(&schema)).await {
+            let r = match generer(&bin, &modele, None, &journal, serde_json::json!(q("Capitale de la France ?")), 0.8, Some(&schema)).await {
                 Ok(r) => r,
                 Err(Echec::Demarrage(e)) | Err(Echec::Reponse(e)) => panic!("{e}"),
             };

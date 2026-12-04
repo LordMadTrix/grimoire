@@ -128,6 +128,10 @@ pub fn run() {
             commands::ia::ia_server_start,
             commands::ia::ia_server_stop,
             commands::ia::ia_send,
+            commands::ia::ia_set_carte,
+            commands::ia::ia_list_cartes,
+            commands::ia::ia_vision_dispo,
+            commands::ia::ia_voir,
         ])
         // Relais média Drive : rétablit le Content-Type pour <audio>/<video>
         // (Drive répond en application/octet-stream, illisible par le webview).

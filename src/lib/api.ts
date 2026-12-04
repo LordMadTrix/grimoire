@@ -323,9 +323,9 @@ export async function transcribeOpenBinFolder(): Promise<string> {
   return invoke('transcribe_open_bin_folder');
 }
 
-export async function transcribeAudio(audioPath: string, language?: string): Promise<string> {
+export async function transcribeAudio(audioPath: string, language?: string, prompt?: string): Promise<string> {
   if (!isTauri()) return '';
-  return invoke('transcribe_audio', { audioPath, language });
+  return invoke('transcribe_audio', { audioPath, language, prompt });
 }
 
 export async function downloadOllamaBinary(): Promise<void> {

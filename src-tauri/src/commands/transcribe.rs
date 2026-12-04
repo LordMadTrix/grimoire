@@ -40,8 +40,10 @@ fn binary_path(app: &AppHandle) -> PathBuf {
     bin_dir(app).join(name)
 }
 
+/// Le modèle « small » comprend bien mieux le français ; « base » reste le repli.
 fn model_path(app: &AppHandle) -> PathBuf {
-    models_dir(app).join("ggml-base.bin")
+    let small = models_dir(app).join("ggml-small-q5_1.bin");
+    if small.is_file() { small } else { models_dir(app).join("ggml-base.bin") }
 }
 
 /// État de l'installation whisper (binaire + modèle)
@@ -112,7 +114,7 @@ pub async fn transcribe_download_model(app: AppHandle) -> Result<(), String> {
 /// Transcrit un fichier audio local (wav 16 kHz mono recommandé ; le MP3/OGG est
 /// décodé par ffmpeg si disponible). Retourne le texte transcrit.
 #[tauri::command]
-pub async fn transcribe_audio(app: AppHandle, audio_path: String, language: Option<String>) -> Result<String, String> {
+pub async fn transcribe_audio(app: AppHandle, audio_path: String, language: Option<String>, prompt: Option<String>) -> Result<String, String> {
     let bp = binary_path(&app);
     if !bp.is_file() {
         return Err(
@@ -136,7 +138,12 @@ pub async fn transcribe_audio(app: AppHandle, audio_path: String, language: Opti
     let mp_for_task = mp.clone();
     let output_base_for_task = output_base.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        Command::new(&bp_for_task)
+        let mut cmd = Command::new(&bp_for_task);
+        // Les noms propres de la partie aident whisper à les écrire correctement.
+        if let Some(p) = prompt.filter(|p| !p.trim().is_empty()) { cmd.arg("--prompt").arg(p); }
+        #[cfg(windows)]
+        { use std::os::windows::process::CommandExt; cmd.creation_flags(0x08000000); }
+        cmd
             .arg("-m").arg(&mp_for_task)
             .arg("-f").arg(&audio_path)
             .arg("-l").arg(&lang)
