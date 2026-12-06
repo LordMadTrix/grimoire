@@ -15,7 +15,7 @@
   import CelestialArtPickerModal from './CelestialArtPickerModal.svelte';
   import { synthesizeNeuralSpeech } from '$lib/services/edgeTts';
   import { ttsReader } from '$lib/stores/ttsReader.svelte';
-  import { POSTURES, activerPilote, changerPosture, chargerPilotes, desactiverPilote, piloteDe, suivre } from '$lib/stores/pilotAuto.svelte';
+  import { POSTURES, activerPilote, changerPosture, chargerPilotes, consignesDuJoueur, desactiverPilote, piloteDe, suivre } from '$lib/stores/pilotAuto.svelte';
   import type { Posture } from '$lib/pilotAuto/decision.ts';
 
   let { visible = $bindable(true), onClose }: { visible?: boolean; onClose?: () => void } = $props();
@@ -1236,6 +1236,9 @@
                         {/each}
                       </select>
                     </div>
+                    {#if consignesDuJoueur(p.character).consigne}
+                      <div class="pilot-consigne" title="Consigne laissée par le joueur dans son appli">📝 « {consignesDuJoueur(p.character).consigne} »</div>
+                    {/if}
                   {/if}
 
                   <!-- Contrôles détaillés (dépliables d'un clic pour ne pas alourdir la carte) -->
@@ -2336,6 +2339,12 @@
     border-radius: 5px;
     background: rgba(56, 189, 248, 0.08);
     border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .pilot-consigne {
+    margin-top: 3px;
+    font-size: 10px;
+    font-style: italic;
+    color: #bae6fd;
   }
   .pilot-lbl {
     font-size: 10px;

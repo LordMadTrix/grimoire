@@ -83,6 +83,7 @@ export function promptPersonnage(personnage: unknown, nom: string, posture: Post
     ch.align && `alignement : ${ch.align}`,
     ch.psycho && `psychologie : ${ch.psycho}`,
     ch.desc && `description : ${String(ch.desc).slice(0, 300)}`,
+    ch.pilote?.consigne && `consigne de son joueur : ${String(ch.pilote.consigne).slice(0, 200)}`,
   ].filter(Boolean).join(' ; ');
   return `Tu incarnes le personnage joueur nommé "${ch.nom || nom}"${traits ? ` (${traits})` : ''}, d'humeur ${TONS[posture]}. `
     + `Situation : ${situation}. Réponds avec UNE SEULE réplique orale, courte et dans le ton du personnage (maximum 20 mots). `

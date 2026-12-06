@@ -201,3 +201,26 @@ test('suivi : contourne un allié qui occupe la case visée', async () => {
   assert.notDeepEqual(p, c(5, 3));
   assert.ok(Math.max(Math.abs(p.x - guide.x), Math.abs(p.y - guide.y)) <= CASE * 1.01, 'il finit à côté du guide');
 });
+
+test('consigne : reconnaît l’allié à protéger', async () => {
+  const { allieAProteger } = await import('../../src/lib/pilotAuto/decision.ts');
+  const allies = [{ id: 'e', name: 'Dame Elanor (Mage)', x: 0, y: 0 }, { id: 'g', name: 'Sir Gareth', x: 0, y: 0 }];
+  assert.equal(allieAProteger('Protège Elanor à tout prix', allies)?.id, 'e');
+  assert.equal(allieAProteger('reste près de gareth', allies)?.id, 'g');
+  assert.equal(allieAProteger('Ne gaspille pas les flèches', allies), undefined);
+  assert.equal(allieAProteger('Protège la prêtresse', allies), undefined);
+  assert.equal(allieAProteger(undefined, allies), undefined);
+});
+
+test('consigne : rejoint l’allié protégé, puis frappe d’abord l’ennemi qui le menace', () => {
+  const loin = situation({ autres: [gobelin('1', 9, 9), allie('e', 7, 2)] });
+  loin.protegeId = 'e';
+  const p1 = proposerAction(loin);
+  assert.equal(p1.action, 'rapprochement');
+  assert.equal(p1.cibleId, 'e');
+  const menace = situation({ autres: [gobelin('1', 1, 2), gobelin('2', 3, 3), allie('e', 4, 3)] });
+  menace.protegeId = 'e';
+  const p2 = proposerAction(menace);
+  assert.equal(p2.action, 'attaque_contact');
+  assert.equal(p2.cibleId, '2');
+});

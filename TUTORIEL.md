@@ -1050,6 +1050,9 @@ Quand un joueur ne peut pas venir, son personnage n'a plus besoin de « dispara�
 
 Au lancement d'un combat, Grimoire signale les joueurs hors-ligne dont le pion est sur la carte.
 
+### Consignes laissées par le joueur
+Le joueur qui sait qu'il manquera une séance ouvre l'onglet **👥 Groupe** de son appli, section **🤖 Si je manque une séance**, et choisit la posture de son personnage ainsi qu'une consigne pour le MJ. À l'activation du pilote, sa posture est reprise et sa consigne s'affiche dans Joueurs Express et sur la carte de combat. Si la consigne demande de protéger un allié nommé (« protège Elanor », « reste près de Gareth »), le personnage reste à son contact et attaque d'abord l'ennemi qui le menace.
+
 ### 2. En combat
 À chaque tour du personnage, une carte s'ouvre en bas à droite avec une action et sa raison :
 - **Appliquer** : le pion se déplace si besoin, le tir ou l'attaque est animé, et Grimoire fait le jet d100 contre sa CC ou sa CT (avec les DR). Si le jet réussit, **💥 Dégâts** ouvre le calculateur ; c'est vous qui appliquez les dégâts.

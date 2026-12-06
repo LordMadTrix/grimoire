@@ -1093,6 +1093,16 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
     <div class="your-turn-bar" id="your-turn-bar">⚡ C'est votre tour !</div>
     <div class="sec">État du Groupe</div>
     <div id="group-list"></div>
+    <div class="sec">🤖 Si je manque une séance</div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.45;margin-bottom:6px">Le MJ peut confier votre personnage au pilote auto : il suit le groupe et le MJ valide ses actions en combat. Dites-lui comment jouer votre personnage.</div>
+    <select class="inp" id="pilote-posture" onchange="majConsignesPilote()">
+      <option value="">Posture : au choix du MJ</option>
+      <option value="prudent">🛡️ Prudent : reste en retrait, se replie tôt</option>
+      <option value="equilibre">⚖️ Équilibré : tire s'il peut, sinon au contact</option>
+      <option value="agressif">⚔️ Agressif : va au contact</option>
+      <option value="soutien">✚ Soutien : soigne les alliés blessés</option>
+    </select>
+    <textarea class="inp" id="pilote-consigne" rows="2" maxlength="200" style="margin-top:6px" placeholder="Consigne au MJ (ex. : protège la prêtresse, ne gaspille pas les flèches)" onchange="majConsignesPilote()"></textarea>
     <div class="sec">Mes Conditions</div>
     <div class="cond-list" id="my-conditions"><span style="color:var(--muted);font-size:12px">Aucune condition active</span></div>
     <div class="sec">Réactions Rapides</div>
@@ -2066,9 +2076,24 @@ function showCareerInfo(name){
   }else{el.style.display='none';}
 }
 
+// Consignes pour le pilote auto : rangées dans la fiche (ch.pilote), donc connues du MJ même en notre absence.
+function majConsignesPilote(){
+  const posture=document.getElementById('pilote-posture').value;
+  const consigne=document.getElementById('pilote-consigne').value.trim().slice(0,200);
+  ch.pilote=(posture||consigne)?{posture,consigne}:undefined;
+  sc();
+  showStatus('Consignes enregistrées pour le MJ',true);
+}
+function afficherConsignesPilote(){
+  const p=ch.pilote||{};
+  const sel=document.getElementById('pilote-posture'); if(sel) sel.value=p.posture||'';
+  const txt=document.getElementById('pilote-consigne'); if(txt) txt.value=p.consigne||'';
+}
+
 function loadCharFromData(data){
   if(!data)return;
   Object.assign(ch,data);
+  setTimeout(afficherConsignesPilote,0);
   const resolvedMaxHp=parseInt(data.maxhp)||parseInt(data.profil?.act?.b)||parseInt(ch.profil?.act?.b)||parseInt(ch.maxhp)||10;
   const resolvedHp=data.hp!==undefined?parseInt(data.hp):(data.bless!==undefined?parseInt(data.bless):(ch.hp!==undefined?parseInt(ch.hp):(parseInt(ch.bless)||resolvedMaxHp)));
   ch.hp=resolvedHp;
@@ -3070,10 +3095,10 @@ async function relocateTableByName() {
 
 
 // ── Détection d'une nouvelle version de l'APK ──────────────────────────
-// `__GRIMOIRE_VERSION__` est remplacé par la vraie version (package.json)
+// `0.8.26` est remplacé par la vraie version (package.json)
 // par scripts/sync-companion.mjs lors de la construction de l'APK. Servie par
 // le PC (navigateur), la page garde le marqueur et ne vérifie rien.
-const APK_VERSION = '__GRIMOIRE_VERSION__';
+const APK_VERSION = '0.8.26';
 const RELEASES_API = 'https://api.github.com/repos/LordMadTrix/grimoire/releases/latest';
 
 function isEmbeddedApk() {

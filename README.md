@@ -269,6 +269,14 @@ Pour installer votre table de jeu physique augmentée en 4 étapes simples :
 
 ---
 
+## 🌟 Prochaine version — Consignes du Joueur pour le Pilote Auto
+
+- **🤖 Si je manque une séance** (appli Compagnon, onglet *👥 Groupe*) : le joueur choisit à l'avance la posture de son personnage (prudent, équilibré, agressif, soutien) et laisse une consigne au MJ (« protège Elanor, ne gaspille pas les flèches »). Elles sont rangées dans sa fiche, donc connues du MJ même quand il est absent.
+- À l'activation du pilote auto, sa posture est reprise ; sa consigne s'affiche dans Joueurs Express et sur la carte de proposition, et l'IA s'en sert pour ses répliques.
+- **Consigne de protection** : si elle nomme un allié (« protège Elanor », « reste près de Gareth »), le personnage le rejoint et frappe d'abord l'ennemi qui le menace.
+
+---
+
 ## 🌟 Nouveautés v0.8.26 — Pilote Automatique pour les Joueurs Absents
 
 - **🤖 Un joueur manque la séance ? Son personnage continue avec le groupe.**

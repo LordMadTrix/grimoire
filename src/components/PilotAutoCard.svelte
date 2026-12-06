@@ -9,8 +9,8 @@
   import { getVaultPath } from '$lib/stores/vault.svelte';
   import { notifStore } from '$lib/stores/notifications.svelte';
   import { getSavedPlayerAccounts } from '$lib/api';
-  import { POSTURES, chargerPilotes, noter, piloteDe, piloteDuPion } from '$lib/stores/pilotAuto.svelte';
-  import { lireFiche, proposerAction, type Posture, type Proposition } from '$lib/pilotAuto/decision.ts';
+  import { POSTURES, chargerPilotes, consignesDuJoueur, noter, piloteDe, piloteDuPion } from '$lib/stores/pilotAuto.svelte';
+  import { allieAProteger, lireFiche, proposerAction, type Posture, type Proposition } from '$lib/pilotAuto/decision.ts';
   import { faireParler, promptPersonnage } from '$lib/pilotAuto/replique';
   import DamageCalculator from './DamageCalculator.svelte';
 
@@ -54,9 +54,13 @@
   const pion = $derived(combattant?.tokenId ? vttStore.tokens.find(t => t.id === combattant.tokenId) : undefined);
   const pilote = $derived(pion && !pion.isEnemy ? piloteDuPion(pion) : undefined);
 
+  const consigne = $derived(pilote ? consignesDuJoueur(pilote.personnage).consigne : undefined);
+
   function situation(posture: Posture) {
     if (!pion || !pilote) return null;
+    const allies = vttStore.tokens.filter(t => t.id !== pion.id && !t.isEnemy && (t.hp ?? 1) > 0);
     return {
+      protegeId: allieAProteger(consigne, allies)?.id,
       pion,
       fiche: lireFiche(pilote.personnage),
       pions: vttStore.tokens,
@@ -156,6 +160,9 @@
       <span class="titre">🤖 {pilote.nom}</span>
       <span class="posture">{POSTURES.find(p => p.id === pilote.posture)?.libelle}</span>
     </header>
+    {#if consigne}
+      <p class="consigne" title="Consigne laissée par le joueur dans son appli">📝 « {consigne} »</p>
+    {/if}
 
     {#if resultat}
       <p class="resultat" role="status">{resultat}</p>
@@ -220,6 +227,7 @@
   }
   header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .titre { font-weight: 800; color: #7dd3fc; }
+  .consigne { margin: -2px 0 8px; font-size: 12px; font-style: italic; color: #bae6fd; }
   .posture { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: #bae6fd; }
   .proposition { display: flex; gap: 10px; align-items: flex-start; }
   .icone { font-size: 24px; line-height: 1; }
