@@ -51,6 +51,8 @@
   import CombatLog from './CombatLog.svelte';
   import DamageCalculator from './DamageCalculator.svelte';
   import ClotureSeanceModal from './ClotureSeanceModal.svelte';
+  import EntreSeancesModal from './EntreSeancesModal.svelte';
+  import { entreSeances, chargerEntreSeances } from '$lib/stores/entreSeances.svelte';
   import EncounterGenerator from './EncounterGenerator.svelte';
   import RoomGenerator from './RoomGenerator.svelte';
   import WeatherPlanner from './WeatherPlanner.svelte';
@@ -231,6 +233,9 @@
   let showCombatLogPanel = $state(false);
   let showDamageCalc = $state(false);
   let showClotureSeance = $state(false);
+  let showEntreSeances = $state(false);
+  const actionsEnAttente = $derived(entreSeances.actions.filter(a => a.statut === 'en_attente').length);
+  $effect(() => { getVaultPath(); chargerEntreSeances(); });
   let showEncounterGen = $state(false);
   let showRoomGen = $state(false);
   let showWeatherPlanner = $state(false);
@@ -1028,6 +1033,7 @@
         <button class="dropdown-item" onclick={() => { onTogglePlayerQuickDock?.(); activeMenu = null; }}>🪟 Volet Joueurs Express (HUD)</button>
         <button class="dropdown-item" onclick={() => { onTogglePlayerManager?.(); activeMenu = null; }}>📝 Gestionnaire de Groupe</button>
         <button class="dropdown-item" onclick={() => { onTogglePlayerHub?.(); activeMenu = null; }}>📱 Hub des Joueurs</button>
+        <button class="dropdown-item" onclick={() => { showEntreSeances = true; activeMenu = null; }} title="Actions déclarées par les joueurs entre deux séances">🌙 Entre deux séances{actionsEnAttente ? ` (${actionsEnAttente})` : ''}</button>
         
         <div class="dropdown-divider"></div>
         <div class="dropdown-title">Serveur Mobile (iPad & Android)</div>
@@ -1280,6 +1286,7 @@
 {#if showHandoutModal}<HandoutModal onclose={() => showHandoutModal = false} />{/if}
 {#if showDamageCalc}<DamageCalculator onclose={() => showDamageCalc = false} />{/if}
 {#if showClotureSeance}<ClotureSeanceModal onclose={() => showClotureSeance = false} />{/if}
+{#if showEntreSeances}<EntreSeancesModal onclose={() => showEntreSeances = false} />{/if}
 {#if showEncounterGen}<EncounterGenerator onclose={() => showEncounterGen = false} />{/if}
 {#if showRoomGen}<RoomGenerator onclose={() => showRoomGen = false} />{/if}
 {#if showWeatherPlanner}<WeatherPlanner onclose={() => showWeatherPlanner = false} />{/if}
