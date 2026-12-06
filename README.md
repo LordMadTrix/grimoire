@@ -268,6 +268,21 @@ Pour installer votre table de jeu physique augmentée en 4 étapes simples :
 
 ---
 
+## 🌟 Prochaine version — Pilote Automatique pour les Joueurs Absents
+
+- **🤖 Un joueur manque la séance ? Son personnage continue avec le groupe.**
+  - Dans **Joueurs Express**, le bouton 🤖 confie le personnage au pilote auto. Une icône 🤖 apparaît sur son pion, côté MJ et sur la Vue Joueurs.
+  - Choisissez sa **posture** : *Prudent* (reste derrière et se replie tôt), *Équilibré*, *Agressif* (va au contact) ou *Soutien* (soigne les alliés blessés).
+  - **Hors combat**, il suit le pion de votre choix, sans traverser les murs. Déplacez-le à la main et il arrête de suivre.
+- **En combat, le MJ garde la main.** À son tour, une carte propose une action tirée de sa fiche, avec la raison du choix (« Gobelin 1 au contact : attaque à l'épée ») :
+  - **Appliquer** déplace le pion, anime le tir ou l'attaque et fait le jet d100 (CC ou CT). Les dégâts restent appliqués par le MJ.
+  - **Autre action** propose les choix des autres postures ; **Passer le tour** passe au combattant suivant.
+  - **🗣️** fait dire au personnage une courte réplique dans son ton, par l'IA locale.
+- **Au retour du joueur**, Grimoire le signale : *Rendre la main* coupe le pilote et envoie sur son téléphone le résumé de ce que son personnage a fait.
+- Le pilote ne prend aucune décision d'histoire : il ne négocie pas, n'ouvre rien et ne dépense rien.
+
+---
+
 ## 🌟 Nouveautés v0.8.25 — Profils MJ, Diffusion de la Table & Moteur IA Intégré
 
 - **🔐 Profils MJ** :

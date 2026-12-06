@@ -11,6 +11,7 @@
   import { getSavedPlayerAccounts } from '$lib/api';
   import { POSTURES, chargerPilotes, noter, piloteDe, piloteDuPion } from '$lib/stores/pilotAuto.svelte';
   import { lireFiche, proposerAction, type Posture, type Proposition } from '$lib/pilotAuto/decision.ts';
+  import { faireParler, promptPersonnage } from '$lib/pilotAuto/replique';
   import DamageCalculator from './DamageCalculator.svelte';
 
   const ICONES: Record<Proposition['action'], string> = {
@@ -26,6 +27,23 @@
   let resultat = $state<string | null>(null);
   let choixOuvert = $state(false);
   let calculateurOuvert = $state(false);
+  let parle = $state(false);
+
+  async function parler() {
+    if (!pion || !pilote || parle) return;
+    parle = true;
+    const situation = resultat ?? proposition?.raison ?? 'le groupe est en plein combat';
+    try {
+      const replique = await faireParler({
+        nom: pion.name,
+        tokenId: pion.id,
+        prompt: promptPersonnage(pilote.personnage, pilote.nom, pilote.posture, situation),
+      });
+      if (replique) noter(pilote.nom, `Round ${vttStore.combatRound} : « ${replique} »`);
+    } finally {
+      parle = false;
+    }
+  }
 
   $effect(() => {
     getVaultPath();
@@ -147,6 +165,7 @@
           <button onclick={() => calculateurOuvert = true}>💥 Dégâts</button>
         {/if}
         <button onclick={calculer}>Nouvelle proposition</button>
+        <button onclick={parler} disabled={parle}>{parle ? '…' : '🗣️ Faire parler'}</button>
       </div>
     {:else}
       <div class="proposition">
@@ -160,6 +179,7 @@
         <button class="principal" onclick={() => appliquer(proposition!)}>Appliquer</button>
         <button onclick={() => choixOuvert = !choixOuvert} aria-expanded={choixOuvert}>Autre action</button>
         <button onclick={passer}>Passer le tour</button>
+        <button onclick={parler} disabled={parle} title="Une courte réplique dans le ton du personnage, dite par l'IA">{parle ? '…' : '🗣️'}</button>
       </div>
       {#if choixOuvert}
         <ul class="autres">
@@ -210,6 +230,7 @@
     background: rgba(255, 255, 255, 0.07); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.15);
   }
   button:hover { background: rgba(255, 255, 255, 0.14); }
+  button:disabled { opacity: 0.5; cursor: wait; }
   button.principal { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 700; }
   button.principal:hover { background: #0369a1; }
   .autres { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }

@@ -172,3 +172,32 @@ test('size est en pixels : un pion de 70 px sur une grille de 70 fait une case',
   const loin = situation({ pion: { size: 50 }, autres: [gobelin('1', 2, 6, { size: 50 })] });
   assert.equal(proposerAction(loin).action, 'rapprochement');
 });
+
+test('suivi : se place juste derrière le guide', async () => {
+  const { positionDeSuivi } = await import('../../src/lib/pilotAuto/decision.ts');
+  const pion = { id: 'pj', name: 'Thorgal', ...c(2, 2) };
+  const guide = { id: 'g', name: 'Guide', ...c(9, 2) };
+  const p = positionDeSuivi({ pion, pions: [pion, guide], murs: [], tailleCase: CASE }, guide);
+  assert.deepEqual(p, c(8, 2));
+});
+
+test('suivi : déjà au contact, ne bouge pas ; bloqué par un mur, renvoie null', async () => {
+  const { positionDeSuivi } = await import('../../src/lib/pilotAuto/decision.ts');
+  const pion = { id: 'pj', name: 'Thorgal', ...c(2, 2) };
+  const voisin = { id: 'g', name: 'Guide', ...c(3, 3) };
+  assert.equal(positionDeSuivi({ pion, pions: [pion, voisin], murs: [], tailleCase: CASE }, voisin), null);
+  const loin = { id: 'g', name: 'Guide', ...c(9, 2) };
+  const mur = { id: 'm', points: [{ x: 3 * CASE, y: 0 }, { x: 3 * CASE, y: 10 * CASE }] };
+  assert.equal(positionDeSuivi({ pion, pions: [pion, loin], murs: [mur], tailleCase: CASE }, loin), null);
+});
+
+test('suivi : contourne un allié qui occupe la case visée', async () => {
+  const { positionDeSuivi } = await import('../../src/lib/pilotAuto/decision.ts');
+  const pion = { id: 'pj', name: 'Thorgal', ...c(2, 5) };
+  const guide = { id: 'g', name: 'Guide', ...c(6, 2) };
+  const gene = { id: 'v', name: 'Varis', ...c(5, 3) };
+  const p = positionDeSuivi({ pion, pions: [pion, guide, gene], murs: [], tailleCase: CASE }, guide);
+  assert.ok(p, 'il trouve une place');
+  assert.notDeepEqual(p, c(5, 3));
+  assert.ok(Math.max(Math.abs(p.x - guide.x), Math.abs(p.y - guide.y)) <= CASE * 1.01, 'il finit à côté du guide');
+});

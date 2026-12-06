@@ -68,7 +68,7 @@ export function piloteDuPion(pion: Pick<Token, 'name' | 'playerId'> | undefined)
   return (pion.playerId ? piloteDe(pion.playerId) : undefined) ?? piloteDe(pion.name);
 }
 
-function pionDuJoueur(nom: string): Token | undefined {
+export function pionDuJoueur(nom: string): Token | undefined {
   const n = cle(nom);
   return vttStore.tokens.find(t => (t.playerId && cle(t.playerId) === n) || cle(t.name) === n);
 }

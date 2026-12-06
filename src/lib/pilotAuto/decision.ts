@@ -163,6 +163,21 @@ function centreDeCase(v: number, tailleCase: number): number {
 }
 
 /**
+ * Passage libre entre deux points pour un pion : la ligne de vue ignore les contacts exacts,
+ * ce qui laisserait passer un trajet en diagonale par le coin où deux murs se rejoignent.
+ * On vérifie donc aussi deux lignes décalées de quelques pixels de part et d'autre.
+ */
+function passage(a: { x: number; y: number }, b: { x: number; y: number }, murs: WallDef[]): boolean {
+  if (!hasLineOfSight(a.x, a.y, b.x, b.y, murs)) return false;
+  const d = distance(a, b);
+  if (d < 1) return true;
+  const nx = ((b.y - a.y) / d) * 3;
+  const ny = (-(b.x - a.x) / d) * 3;
+  return hasLineOfSight(a.x + nx, a.y + ny, b.x + nx, b.y + ny, murs)
+    && hasLineOfSight(a.x - nx, a.y - ny, b.x - nx, b.y - ny, murs);
+}
+
+/**
  * Avance en ligne droite de `depart` vers `but`, sur `maxCases` cases au plus,
  * sans traverser de mur ni s'arrêter sur un autre pion. Renvoie la case atteinte.
  */
@@ -176,24 +191,39 @@ function avancer(
   if (total < 1) return { x: depart.x, y: depart.y };
   const longueur = Math.min(total, maxCases * s.tailleCase);
   const pas = s.tailleCase / 4;
+  const moi = tailleEnCases(depart, s.tailleCase);
+  // Deux pions se chevauchent si leurs centres sont plus proches que la moitié de leurs tailles cumulées.
   const occupe = (x: number, y: number) =>
     s.pions.some(p => p.id !== depart.id && (p.hp ?? 1) > 0
-      && Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) < s.tailleCase * 0.9);
+      && Math.max(Math.abs(p.x - x), Math.abs(p.y - y))
+        < ((moi + tailleEnCases(p, s.tailleCase)) / 2) * s.tailleCase * 0.9);
 
   let atteint = { x: depart.x, y: depart.y };
   for (let d = pas; d <= longueur + 0.01; d += pas) {
     const x = depart.x + (but.x - depart.x) * (d / total);
     const y = depart.y + (but.y - depart.y) * (d / total);
-    if (!hasLineOfSight(depart.x, depart.y, x, y, s.murs)) break;
+    if (!passage(depart, { x, y }, s.murs)) break;
     atteint = { x, y };
   }
 
-  // Se caler au centre d'une case libre, en reculant si elle est prise.
+  // Se caler au centre d'une case libre : la case atteinte ou une voisine, la plus proche du but.
+  // Si toutes sont prises, reculer le long du trajet.
+  const portee = longueur + s.tailleCase * 0.75;
   for (let recul = 0; recul <= longueur; recul += pas) {
     const f = total ? Math.max(0, distance(depart, atteint) - recul) / total : 0;
-    const x = centreDeCase(depart.x + (but.x - depart.x) * f, s.tailleCase);
-    const y = centreDeCase(depart.y + (but.y - depart.y) * f, s.tailleCase);
-    if (!occupe(x, y) && hasLineOfSight(depart.x, depart.y, x, y, s.murs)) return { x, y };
+    const cx = centreDeCase(depart.x + (but.x - depart.x) * f, s.tailleCase);
+    const cy = centreDeCase(depart.y + (but.y - depart.y) * f, s.tailleCase);
+    const libres: { x: number; y: number }[] = [];
+    for (const dx of [0, -1, 1]) {
+      for (const dy of [0, -1, 1]) {
+        const x = cx + dx * s.tailleCase;
+        const y = cy + dy * s.tailleCase;
+        if (distance(depart, { x, y }) <= portee && !occupe(x, y) && passage(depart, { x, y }, s.murs)) {
+          libres.push({ x, y });
+        }
+      }
+    }
+    if (libres.length) return libres.sort((a, b) => distance(a, but) - distance(b, but))[0];
   }
   return { x: depart.x, y: depart.y };
 }
@@ -317,4 +347,21 @@ export function proposerAction(s: SituationPilote): Proposition {
     return { action: 'attendre', raison: `Aucun passage vers ${cible.name} : le personnage attend.` };
   }
   return { action: 'rapprochement', cibleId: cible.id, destination, raison };
+}
+
+// ── Suivi du groupe hors combat ─────────────────────────────────────────────
+
+/**
+ * Case où poser le personnage pour rester juste derrière `guide`, sans traverser de mur.
+ * Renvoie `null` s'il est déjà au contact du guide, ou s'il ne peut pas avancer (bloqué).
+ */
+export function positionDeSuivi(s: Omit<SituationPilote, 'fiche' | 'posture'>, guide: PionPilotable): { x: number; y: number } | null {
+  const { pion, tailleCase } = s;
+  if (auContact(pion, guide, tailleCase)) return null;
+  const ecart = (tailleEnCases(pion, tailleCase) + tailleEnCases(guide, tailleCase)) / 2;
+  const but = pres(guide, pion, ecart, tailleCase);
+  const maxCases = Math.ceil(distance(pion, but) / tailleCase) + 1;
+  const situation: SituationPilote = { ...s, fiche: lireFiche(null), posture: 'equilibre' };
+  const arrivee = avancer(pion, but, maxCases, situation);
+  return arrivee.x === pion.x && arrivee.y === pion.y ? null : arrivee;
 }

@@ -8,6 +8,7 @@
   import MapCanvas from './components/MapCanvas.svelte';
   import InitiativeTracker from './components/InitiativeTracker.svelte';
   import PilotAutoCard from './components/PilotAutoCard.svelte';
+  import PilotAutoSuivi from './components/PilotAutoSuivi.svelte';
   import AudioPlayer from './components/AudioPlayer.svelte';
   import SessionIntroPlayer from './components/SessionIntroPlayer.svelte';
   import { sessionIntroStore } from '$lib/stores/sessionIntro.svelte';
@@ -1094,6 +1095,7 @@
         <div class="vtt-viewport">
           <SessionDashboard />
           <PlayerQuickDock bind:visible={vttStore.showPlayerQuickDock} />
+          <PilotAutoSuivi />
           {#if vttStore.showGmNotes}
             <GmNotesDrawer />
           {/if}

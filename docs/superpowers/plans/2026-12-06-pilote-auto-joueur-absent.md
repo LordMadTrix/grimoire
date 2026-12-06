@@ -85,26 +85,26 @@
     - ouvrir le calculateur de dégâts prérempli si le test réussit.
   - **Autre action** : liste des autres actions possibles (autre cible, tir plutôt que contact, repli, attendre).
   - **Passer le tour** : `nextTurn()`.
-  - **Faire parler** : voir tâche 7 (bouton pas encore ajouté).
+  - **Faire parler** : voir tâche 7.
 - [x] **5.3** Chaque action appliquée s'inscrit au journal de combat (`addCombatLogEntry`, acteur « Thorgal (pilote auto) ») et au journal du pilote.
 - [x] **5.4** Les dégâts subis par l'ennemi restent appliqués **par le MJ**, comme aujourd'hui. Les ennemis n'ont pas de caractéristiques complètes, le pilote ne fait donc pas le test opposé à leur place.
 
 ### Tâche 6 : Suivre le groupe hors combat
-- [ ] **6.1** Quand le pion suivi bouge (`updateGmToken`) et qu'aucun combat n'est en cours, déplacer le pion piloté pour rester à une case derrière lui. Il ne traverse pas de mur : s'il est bloqué, il reste sur place et une petite alerte prévient le MJ.
-- [ ] **6.2** Le suivi s'arrête dès que le MJ déplace le pion piloté à la main, et reprend avec le bouton « Suivre ».
+- [x] **6.1** Quand le pion suivi bouge (`updateGmToken`) et qu'aucun combat n'est en cours, déplacer le pion piloté pour rester à une case derrière lui. Il ne traverse pas de mur : s'il est bloqué, il reste sur place et une petite alerte prévient le MJ.
+- [x] **6.2** Le suivi s'arrête dès que le MJ déplace le pion piloté à la main, et reprend avec le bouton « Suivre ».
 
 ### Tâche 7 : Réplique du personnage par l'IA
-- [ ] **7.1** Extraire de `TokenContextMenu.svelte` une fonction `faireParler(personnage, situation)` dans `src/lib/pilotAuto/replique.ts`. Le prompt contient le nom, la race, le profil, la description, la psychologie et la posture, et demande une seule réplique courte.
-- [ ] **7.2** La réutiliser dans le menu contextuel existant (comportement inchangé) et dans la carte de proposition.
-- [ ] **7.3** Si aucune IA n'est disponible, afficher « IA non configurée » sans bloquer le reste.
+- [x] **7.1** Extraire de `TokenContextMenu.svelte` une fonction `faireParler(personnage, situation)` dans `src/lib/pilotAuto/replique.ts`. Le prompt contient le nom, la race, le profil, la description, la psychologie et la posture, et demande une seule réplique courte.
+- [x] **7.2** La réutiliser dans le menu contextuel existant (comportement inchangé) et dans la carte de proposition.
+- [x] **7.3** Si aucune IA n'est disponible, afficher « IA non configurée » sans bloquer le reste.
 
 ### Tâche 8 : Retour du joueur
-- [ ] **8.1** Quand le joueur se reconnecte (`player_accounts_updated`, `is_online` qui passe à vrai), afficher au MJ : « Thorgal est de retour : rendre la main ? ». Accepter coupe le pilote.
-- [ ] **8.2** Envoyer au téléphone du joueur un **résumé** construit depuis le journal du pilote (actions, PV perdus, XP reçue), par le canal des murmures existant.
-- [ ] **8.3** L'XP et le butin attribués pendant l'absence passent par les mécanismes actuels (`pending_xp`, fiche) : aucun changement côté serveur.
+- [x] **8.1** Quand le joueur se reconnecte (`player_accounts_updated`, `is_online` qui passe à vrai), afficher au MJ : « Thorgal est de retour : rendre la main ? ». Accepter coupe le pilote.
+- [x] **8.2** Envoyer au téléphone du joueur un **résumé** construit depuis le journal du pilote (actions, PV perdus, XP reçue), par le canal des murmures existant.
+- [x] **8.3** L'XP et le butin attribués pendant l'absence passent par les mécanismes actuels (`pending_xp`, fiche) : aucun changement côté serveur.
 
 ### Tâche 9 : Documentation et notes de version
-- [ ] **9.1** README (fonctionnalités), TUTORIEL (nouvelle section), fenêtre « Nouveautés » (`src/lib/releaseNotes.ts`).
+- [x] **9.1** README (fonctionnalités), TUTORIEL (nouvelle section), fenêtre « Nouveautés » (`src/lib/releaseNotes.ts`).
 
 ---
 

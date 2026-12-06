@@ -1,12 +1,9 @@
 <script lang="ts">
-  import { vttStore, replaceGmToken, removeGmToken, setSpotlightToken, duplicateGmToken, showSpeechBubble, triggerVttProjectile } from '$lib/stores/vtt.svelte';
-  import { emitToPlayerView, askOllama } from '$lib/api';
+  import { vttStore, replaceGmToken, removeGmToken, setSpotlightToken, duplicateGmToken, triggerVttProjectile } from '$lib/stores/vtt.svelte';
   import { notifStore } from '$lib/stores/notifications.svelte';
-  import { getAiModel } from '$lib/stores/settings.svelte';
   import { diffusion } from '$lib/stores/diffusion.svelte';
-  import { ttsReader } from '$lib/stores/ttsReader.svelte';
-  import { synthesizeNeuralSpeech } from '$lib/services/edgeTts';
   import { computeProjectileTarget } from '$lib/vtt/lighting';
+  import { faireParler } from '$lib/pilotAuto/replique';
 
   let { tokenId, x, y, onclose, onEdit, onDelete }: {
     tokenId: string;
@@ -185,45 +182,13 @@
 
     try {
       const prompt = `Tu incarnes le PNJ nommé "${token.name}". Les joueurs te demandent : "${q}". Réponds avec UNE SEULE réplique orale, courte, vivante, immersive et percutante (maximum 20 mots). Pas d'explications hors-rôle.`;
-      const model = getAiModel() || '';
-      let reply = '';
-      try {
-        reply = await askOllama(prompt, model, 'Tu es un acteur de jeu de rôle d\'élite. Réponds uniquement par la réplique du personnage entre guillemets.');
-      } catch (e) {
-        reply = `"Par les dieux ! Que me voulez-vous encore ?"`;
-      }
-
-      // Nettoyer la réponse
-      let cleanReply = (reply || `"Par les dieux ! Que me voulez-vous encore ?"`)
-        .replace(/^["'«\s]+|["'»\s]+$/g, '')
-        .trim();
-
-      if (!cleanReply) cleanReply = "Que cherchez-vous dans mes parages ?";
-
-      // Afficher immédiatement la bulle de dialogue sur le token
-      showSpeechBubble(token.name, cleanReply, token.id, 6500);
-      notifStore.add('🗣️', token.name, cleanReply, 'success', 4000);
-
-      // Synthétiser la parole avec la voix du Narrateur ou PNJ
-      const voice = ttsReader.selectedVoiceName || 'fr-FR-HenriNeural';
-      const audioUrl = await synthesizeNeuralSpeech(cleanReply, voice, 1.0, 1.0);
-      if (direct && diffusion.lien?.url === direct.url) {
-        try {
-          const blob = await (await fetch(audioUrl)).blob();
-          const source = await new Promise<string>((resolve, reject) => {
-            const lecteur = new FileReader();
-            lecteur.onload = () => resolve(String(lecteur.result));
-            lecteur.onerror = () => reject(lecteur.error);
-            lecteur.readAsDataURL(blob);
-          });
-          if (diffusion.lien?.url === direct.url) await emitToPlayerView('voix_pnj_diffusion', { source });
-        } finally { URL.revokeObjectURL(audioUrl); }
-      } else {
-        const audio = new Audio(audioUrl);
-        const liberer = () => URL.revokeObjectURL(audioUrl);
-        audio.addEventListener('ended', liberer, { once: true });
-        audio.play().catch(liberer);
-      }
+      await faireParler({
+        nom: token.name,
+        tokenId: token.id,
+        prompt,
+        diffuser: !!direct,
+        secours: 'Par les dieux ! Que me voulez-vous encore ?',
+      });
 
       showImprovBox = false;
       improvQuestion = '';
