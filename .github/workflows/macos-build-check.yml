@@ -1,0 +1,38 @@
+name: Grimoire macOS build check
+on:
+  push:
+    branches:
+      - mac-check/macos-15-arm64
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - name: Confirm Apple Silicon runner and release matrix
+        run: |
+          test "$(uname -m)" = arm64
+          grep -A1 'platform: macos-15' .github/workflows/build.yml | grep -q 'target: aarch64-apple-darwin'
+      - name: Install frontend dependencies
+        run: npm install && npm install --prefix map-editor
+      - name: Build Tauri and package without publishing
+        run: npm run tauri build -- --target aarch64-apple-darwin --bundles app,dmg
+      - name: Verify the Mac installer was generated
+        run: |
+          set -euo pipefail
+          bundle=src-tauri/target/aarch64-apple-darwin/release/bundle
+          test -d "$bundle/macos/Grimoire.app"
+          shopt -s nullglob
+          images=("$bundle"/dmg/*.dmg)
+          test "${#images[@]}" -ge 1
+          ls -lh "${images[@]}"
