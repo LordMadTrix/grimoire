@@ -1,3 +1,4 @@
+import { stockageProfilMj } from '$lib/profils/profils';
 import { vttStore, updateGmAudio, updateGmAudio2 } from './vtt.svelte';
 import { notifStore } from './notifications.svelte';
 import { emitToPlayerView, broadcastToPlayers } from '../api';
@@ -49,7 +50,7 @@ class PlaylistStore {
 
   private loadCustomPlaylist() {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = stockageProfilMj.getItem(STORAGE_KEY);
       if (saved) {
         this.customPlaylist = JSON.parse(saved);
       }
@@ -58,7 +59,7 @@ class PlaylistStore {
 
   private saveCustomPlaylist() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.customPlaylist));
+      stockageProfilMj.setItem(STORAGE_KEY, JSON.stringify(this.customPlaylist));
     } catch {}
   }
 

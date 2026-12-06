@@ -205,28 +205,6 @@ pub async fn repondre(app: &AppHandle, modele: &Modele, messages: &[MessageIa], 
     generer(&bin, &modele.chemin, None, &journal, serde_json::json!(messages), 0.8, schema).await
 }
 
-/// Modèle de vision (poids, projecteur), rangé à part : il ne doit pas être proposé comme MJ.
-fn modele_vision(app: &AppHandle) -> Option<(PathBuf, PathBuf)> {
-    let d = dossier_modeles(app).ok()?.join("vision");
-    let (poids, projecteur) = (d.join("Qwen3VL-4B-Instruct-Q4_K_M.gguf"), d.join("mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"));
-    (binaire(app).is_some() && poids.is_file() && projecteur.is_file()).then_some((poids, projecteur))
-}
-
-pub fn vision_dispo(app: &AppHandle) -> bool { modele_vision(app).is_some() }
-
-/// Décrit des images (URL « data: »). Température basse : il doit regarder, pas inventer.
-pub async fn voir(app: &AppHandle, images: &[String], texte: &str, schema: &serde_json::Value) -> Result<String, String> {
-    let (poids, projecteur) = modele_vision(app).ok_or("Modèle de vision absent")?;
-    let bin = binaire(app).ok_or("Moteur absent")?;
-    if images.iter().any(|i| !i.starts_with("data:image/")) { return Err("Image invalide".into()); }
-    let mut contenu: Vec<serde_json::Value> = images.iter()
-        .map(|u| serde_json::json!({ "type": "image_url", "image_url": { "url": u } })).collect();
-    contenu.push(serde_json::json!({ "type": "text", "text": texte }));
-    let journal = dossier_modeles(app)?.join("vision.log");
-    generer(&bin, &poids, Some(&projecteur), &journal, serde_json::json!([{ "role": "user", "content": contenu }]), 0.1, Some(schema)).await
-        .map_err(|e| match e { Echec::Demarrage(m) | Echec::Reponse(m) => m })
-}
-
 // ── Téléchargement des modèles ───────────────────────────────────────────────
 
 /// (identifiant = nom du fichier, dépôt et révision Hugging Face, SHA-256). Licence Apache 2.0.

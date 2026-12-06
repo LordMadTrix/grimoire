@@ -2,8 +2,9 @@ import { mount } from 'svelte'
 import './theme.css'
 import App from './App.svelte'
 import PlayerView from './PlayerView.svelte'
-import IaApp from './IaApp.svelte'
-import { getMode } from './lib/mode'
+import AccueilMj from './AccueilMj.svelte'
+import { profilMjActif } from './lib/profils/profils'
+import { sessionMjOuverte } from './lib/profils/sessionMj'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
 window.addEventListener('error', (event) => {
@@ -27,7 +28,10 @@ try {
 
 let app: any = null;
 try {
-  app = mount(isPlayerView ? PlayerView : getMode() === 'ia' ? IaApp : App, {
+  const racine = isPlayerView ? PlayerView
+    : !sessionMjOuverte(profilMjActif()) ? AccueilMj
+    : App;
+  app = mount(racine, {
     target: document.getElementById('app')!,
   });
 } catch (err: any) {

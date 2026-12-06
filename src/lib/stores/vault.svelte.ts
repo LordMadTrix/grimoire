@@ -1,3 +1,4 @@
+import { stockageProfilMj } from '$lib/profils/profils';
 import type { VaultEntry } from '$lib/api';
 
 // ── Vault Store (Svelte 5 Runes) ────────────────────────────────
@@ -12,7 +13,7 @@ let searchOpen = $state<boolean>(false);
 
 // ── Fichiers récents (persist localStorage) ───────────────────────
 function loadLS<T>(key: string, fallback: T): T {
-  try { return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback; } catch { return fallback; }
+  try { return JSON.parse(stockageProfilMj.getItem(key) ?? 'null') ?? fallback; } catch { return fallback; }
 }
 let recentFiles = $state<string[]>(loadLS('grimoire_recents', []));
 let starredFiles = $state<string[]>(loadLS('grimoire_starred', []));
@@ -43,7 +44,7 @@ export function setActiveFile(path: string | null) {
   activeFile = path;
   if (path) {
     recentFiles = [path, ...recentFiles.filter(p => p !== path)].slice(0, 10);
-    localStorage.setItem('grimoire_recents', JSON.stringify(recentFiles));
+    stockageProfilMj.setItem('grimoire_recents', JSON.stringify(recentFiles));
   }
 }
 
@@ -87,7 +88,7 @@ export function setSearchOpen(open: boolean) { searchOpen = open; }
 export function getRecentFiles() { return recentFiles; }
 export function clearRecentFiles() {
   recentFiles = [];
-  localStorage.removeItem('grimoire_recents');
+  stockageProfilMj.removeItem('grimoire_recents');
 }
 
 // ── Favoris ───────────────────────────────────────────────────────
@@ -99,7 +100,7 @@ export function toggleStarred(path: string) {
   } else {
     starredFiles = [path, ...starredFiles];
   }
-  localStorage.setItem('grimoire_starred', JSON.stringify(starredFiles));
+  stockageProfilMj.setItem('grimoire_starred', JSON.stringify(starredFiles));
 }
 
 // ── Statistiques vault ────────────────────────────────────────────

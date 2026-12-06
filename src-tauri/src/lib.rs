@@ -59,6 +59,11 @@ pub fn run() {
             commands::player_view::list_monitors,
             commands::player_view::open_player_view,
             commands::player_view::close_player_view,
+            commands::diffusion::demarrer_diffusion,
+            commands::diffusion::chercher_ecrans_reseau,
+            commands::diffusion::ouvrir_diffusion_chrome,
+            commands::diffusion::arreter_diffusion,
+            commands::diffusion::offre_diffusion,
             commands::player_view::toggle_player_view_fullscreen,
             commands::player_view::move_player_view_to_monitor,
             commands::player_view::get_player_view_status,
@@ -120,18 +125,6 @@ pub fn run() {
             commands::transcribe::transcribe_download_model,
             commands::transcribe::transcribe_open_bin_folder,
             commands::transcribe::transcribe_audio,
-            // Mode MJ IA (isolé des campagnes humaines)
-            commands::ia::ia_list_parties,
-            commands::ia::ia_load_partie,
-            commands::ia::ia_save_partie,
-            commands::ia::ia_ask,
-            commands::ia::ia_server_start,
-            commands::ia::ia_server_stop,
-            commands::ia::ia_send,
-            commands::ia::ia_set_carte,
-            commands::ia::ia_list_cartes,
-            commands::ia::ia_vision_dispo,
-            commands::ia::ia_voir,
         ])
         // Relais média Drive : rétablit le Content-Type pour <audio>/<video>
         // (Drive répond en application/octet-stream, illisible par le webview).

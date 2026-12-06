@@ -1,3 +1,4 @@
+import { stockageProfilMj } from '$lib/profils/profils';
 // ── Voice Profiles Store & Manager (Grimoire Custom Voices) ──────────────────
 // Gère la création, modification, suppression et détection intelligente des profils
 // de voix IA personnalisés avec modulation de hauteur (pitch) et vitesse (rate).
@@ -181,7 +182,7 @@ class VoiceProfilesStore {
     }
 
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = stockageProfilMj.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -200,7 +201,7 @@ class VoiceProfilesStore {
   saveToStorage() {
     if (typeof window === 'undefined') return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.profiles));
+      stockageProfilMj.setItem(STORAGE_KEY, JSON.stringify(this.profiles));
     } catch (e) {
       console.warn('Erreur sauvegarde profils de voix:', e);
     }

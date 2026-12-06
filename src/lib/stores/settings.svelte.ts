@@ -1,3 +1,4 @@
+import { stockageProfilMj } from '$lib/profils/profils';
 // src/lib/stores/settings.svelte.ts
 
 export interface AiTonePreset {
@@ -59,21 +60,21 @@ let aiSystemPrompt = $state(AI_TONE_PRESETS[0].systemPrompt);
 
 // Initialize from LocalStorage
 if (typeof window !== 'undefined') {
-  const savedModel = localStorage.getItem('grimoire_aiModel');
+  const savedModel = stockageProfilMj.getItem('grimoire_aiModel');
   if (savedModel) aiModel = savedModel;
 
-  const savedTone = localStorage.getItem('grimoire_aiToneId');
+  const savedTone = stockageProfilMj.getItem('grimoire_aiToneId');
   if (savedTone && AI_TONE_PRESETS.some(t => t.id === savedTone)) {
     aiToneId = savedTone;
   }
 
-  const savedPrompt = localStorage.getItem('grimoire_aiSystemPrompt');
+  const savedPrompt = stockageProfilMj.getItem('grimoire_aiSystemPrompt');
   if (savedPrompt) {
     // Si l'ancien prompt enregistré contenait l'ancienne phrase forcée "dark fantasy", on bascule sur le preset actuel
     if (savedPrompt.includes('style dark fantasy') && (!savedTone || savedTone !== 'dark_fantasy')) {
       const currentPreset = AI_TONE_PRESETS.find(t => t.id === aiToneId) || AI_TONE_PRESETS[0];
       aiSystemPrompt = currentPreset.systemPrompt;
-      localStorage.setItem('grimoire_aiSystemPrompt', currentPreset.systemPrompt);
+      stockageProfilMj.setItem('grimoire_aiSystemPrompt', currentPreset.systemPrompt);
     } else {
       aiSystemPrompt = savedPrompt;
     }
@@ -90,7 +91,7 @@ export function getAiModel() {
 export function setAiModel(model: string) {
   aiModel = model;
   if (typeof window !== 'undefined') {
-    localStorage.setItem('grimoire_aiModel', model);
+    stockageProfilMj.setItem('grimoire_aiModel', model);
   }
 }
 
@@ -104,11 +105,11 @@ export function setAiToneId(toneId: string) {
   if (preset) {
     aiSystemPrompt = preset.systemPrompt;
     if (typeof window !== 'undefined') {
-      localStorage.setItem('grimoire_aiSystemPrompt', preset.systemPrompt);
+      stockageProfilMj.setItem('grimoire_aiSystemPrompt', preset.systemPrompt);
     }
   }
   if (typeof window !== 'undefined') {
-    localStorage.setItem('grimoire_aiToneId', toneId);
+    stockageProfilMj.setItem('grimoire_aiToneId', toneId);
   }
 }
 
@@ -119,6 +120,6 @@ export function getAiSystemPrompt() {
 export function setAiSystemPrompt(prompt: string) {
   aiSystemPrompt = prompt;
   if (typeof window !== 'undefined') {
-    localStorage.setItem('grimoire_aiSystemPrompt', prompt);
+    stockageProfilMj.setItem('grimoire_aiSystemPrompt', prompt);
   }
 }

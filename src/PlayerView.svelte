@@ -150,6 +150,7 @@
 
   onMount(() => {
     const unlistens: (() => void)[] = [];
+    let voixPnj: HTMLAudioElement | null = null;
 
     // Support navigateur web via BroadcastChannel
     if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
@@ -227,6 +228,12 @@
     listen('sfx_play', (e: any) => {
       if (e.payload?.sfx) soundscape.playSfx(e.payload.sfx, false);
     }).then(fn => unlistens.push(fn));
+    listen<{ source: string }>('voix_pnj_diffusion', ({ payload }) => {
+      if (!payload.source?.startsWith('data:audio/mp3;base64,')) return;
+      voixPnj?.pause();
+      voixPnj = new Audio(payload.source);
+      voixPnj.play().catch(err => console.warn('Lecture de la voix du PNJ impossible', err));
+    }).then(fn => unlistens.push(fn));
     listen('speech_bubble', (e: any) => {
       vttStore.activeSpeechBubble = e.payload;
     }).then(fn => unlistens.push(fn));
@@ -298,6 +305,7 @@
 
     return () => {
       cancelAnimationFrame(raf);
+      voixPnj?.pause();
       if (typeof window !== 'undefined') {
         window.removeEventListener('keydown', handleKeyDown);
       }

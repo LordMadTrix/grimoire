@@ -1,3 +1,4 @@
+import { stockageProfilMj } from '$lib/profils/profils';
 import { vttStore, updateGmAudio } from './vtt.svelte';
 import { notifStore } from './notifications.svelte';
 import { emitToPlayerView, broadcastToPlayers, isTauri, readFileBase64, fetchBinaryAssetUrl, askOllama } from '../api';
@@ -118,58 +119,58 @@ class SessionIntroStore {
 
   private loadSavedState() {
     try {
-      const savedSrc = localStorage.getItem(STORAGE_KEY_SRC);
+      const savedSrc = stockageProfilMj.getItem(STORAGE_KEY_SRC);
       if (savedSrc) {
         this.audioSrc = savedSrc;
         this.trackName = savedSrc.split('/').pop()?.split('\\').pop()?.replace(/\.[^/.]+$/, '') || 'Thème d\'introduction';
       }
-      const savedTitle = localStorage.getItem(STORAGE_KEY_TITLE);
+      const savedTitle = stockageProfilMj.getItem(STORAGE_KEY_TITLE);
       if (savedTitle) this.sessionTitle = savedTitle;
 
-      const savedSubtitle = localStorage.getItem(STORAGE_KEY_SUBTITLE);
+      const savedSubtitle = stockageProfilMj.getItem(STORAGE_KEY_SUBTITLE);
       if (savedSubtitle) this.sessionSubtitle = savedSubtitle;
 
-      const savedNarration = localStorage.getItem(STORAGE_KEY_NARRATION);
+      const savedNarration = stockageProfilMj.getItem(STORAGE_KEY_NARRATION);
       if (savedNarration) this.sessionNarration = savedNarration;
 
-      const savedImage = localStorage.getItem(STORAGE_KEY_IMAGE);
+      const savedImage = stockageProfilMj.getItem(STORAGE_KEY_IMAGE);
       if (savedImage) this.sessionImageUrl = savedImage;
 
-      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) as IntroVisualTheme;
+      const savedTheme = stockageProfilMj.getItem(STORAGE_KEY_THEME) as IntroVisualTheme;
       if (savedTheme && ['cinematic', 'parchment', 'cinders', 'starry'].includes(savedTheme)) {
         this.visualTheme = savedTheme;
       }
 
-      const savedNormalize = localStorage.getItem(STORAGE_KEY_NORMALIZE);
+      const savedNormalize = stockageProfilMj.getItem(STORAGE_KEY_NORMALIZE);
       if (savedNormalize !== null) this.normalizeAudio = savedNormalize === 'true';
 
-      const savedFadeIn = localStorage.getItem(STORAGE_KEY_FADEIN);
+      const savedFadeIn = stockageProfilMj.getItem(STORAGE_KEY_FADEIN);
       if (savedFadeIn !== null) this.autoFadeIn = savedFadeIn === 'true';
 
-      const savedTextMode = localStorage.getItem(STORAGE_KEY_TEXTMODE) as IntroTextMode;
+      const savedTextMode = stockageProfilMj.getItem(STORAGE_KEY_TEXTMODE) as IntroTextMode;
       if (savedTextMode && ['card', 'crawl'].includes(savedTextMode)) this.textDisplayMode = savedTextMode;
 
-      const savedWeather = localStorage.getItem(STORAGE_KEY_WEATHER) as IntroWeatherEffect;
+      const savedWeather = stockageProfilMj.getItem(STORAGE_KEY_WEATHER) as IntroWeatherEffect;
       if (savedWeather && ['none', 'rain', 'snow', 'embers', 'storm'].includes(savedWeather)) this.weatherEffect = savedWeather;
 
-      const savedHeroes = localStorage.getItem(STORAGE_KEY_SHOWHEROES);
+      const savedHeroes = stockageProfilMj.getItem(STORAGE_KEY_SHOWHEROES);
       if (savedHeroes !== null) this.showHeroesCasting = savedHeroes === 'true';
     } catch {}
   }
 
   saveState() {
     try {
-      if (this.audioSrc) localStorage.setItem(STORAGE_KEY_SRC, this.audioSrc);
-      if (this.sessionTitle) localStorage.setItem(STORAGE_KEY_TITLE, this.sessionTitle);
-      if (this.sessionSubtitle) localStorage.setItem(STORAGE_KEY_SUBTITLE, this.sessionSubtitle);
-      if (this.sessionNarration) localStorage.setItem(STORAGE_KEY_NARRATION, this.sessionNarration);
-      if (this.sessionImageUrl) localStorage.setItem(STORAGE_KEY_IMAGE, this.sessionImageUrl);
-      if (this.visualTheme) localStorage.setItem(STORAGE_KEY_THEME, this.visualTheme);
-      localStorage.setItem(STORAGE_KEY_NORMALIZE, String(this.normalizeAudio));
-      localStorage.setItem(STORAGE_KEY_FADEIN, String(this.autoFadeIn));
-      localStorage.setItem(STORAGE_KEY_TEXTMODE, this.textDisplayMode);
-      localStorage.setItem(STORAGE_KEY_WEATHER, this.weatherEffect);
-      localStorage.setItem(STORAGE_KEY_SHOWHEROES, String(this.showHeroesCasting));
+      if (this.audioSrc) stockageProfilMj.setItem(STORAGE_KEY_SRC, this.audioSrc);
+      if (this.sessionTitle) stockageProfilMj.setItem(STORAGE_KEY_TITLE, this.sessionTitle);
+      if (this.sessionSubtitle) stockageProfilMj.setItem(STORAGE_KEY_SUBTITLE, this.sessionSubtitle);
+      if (this.sessionNarration) stockageProfilMj.setItem(STORAGE_KEY_NARRATION, this.sessionNarration);
+      if (this.sessionImageUrl) stockageProfilMj.setItem(STORAGE_KEY_IMAGE, this.sessionImageUrl);
+      if (this.visualTheme) stockageProfilMj.setItem(STORAGE_KEY_THEME, this.visualTheme);
+      stockageProfilMj.setItem(STORAGE_KEY_NORMALIZE, String(this.normalizeAudio));
+      stockageProfilMj.setItem(STORAGE_KEY_FADEIN, String(this.autoFadeIn));
+      stockageProfilMj.setItem(STORAGE_KEY_TEXTMODE, this.textDisplayMode);
+      stockageProfilMj.setItem(STORAGE_KEY_WEATHER, this.weatherEffect);
+      stockageProfilMj.setItem(STORAGE_KEY_SHOWHEROES, String(this.showHeroesCasting));
     } catch {}
   }
 

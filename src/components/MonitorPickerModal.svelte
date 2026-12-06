@@ -1,6 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { invoke } from '@tauri-apps/api/core';
+  import { arreterDiffusion, demarrerDiffusion, diffusion } from '$lib/stores/diffusion.svelte';
   import {
+    isTauri,
     listMonitors,
     openPlayerView,
     closePlayerView,
@@ -19,6 +22,43 @@
   let actionLoading = $state(false);
   let errorMessage = $state('');
   let launchFullscreen = $state(true);
+  let ecranDiffusion = $state(-1);
+  type EcranDetecte = { identifiant: string; nom: string; protocole: string };
+  let ecransDetectes = $state<EcranDetecte[]>([]);
+  let rechercheEnCours = $state(false);
+  let erreurRecherche = $state('');
+  let tvChoisie = $state<EcranDetecte | null>(null);
+  let ouvertureChrome = $state(false);
+
+  async function ouvrirChrome() {
+    if (!tvChoisie || !diffusion.lien || ouvertureChrome) return;
+    ouvertureChrome = true;
+    erreurRecherche = '';
+    try { await invoke('ouvrir_diffusion_chrome', { nom: tvChoisie.nom }); }
+    catch (e) { erreurRecherche = String(e); }
+    finally { ouvertureChrome = false; }
+  }
+
+  async function choisirTv(ecran: EcranDetecte) {
+    tvChoisie = ecran;
+    erreurRecherche = '';
+    if (diffusion.lien) await ouvrirChrome();
+    else if (!viewStatus.is_open && monitors.length) await preparerDiffusion();
+  }
+
+  async function lancerDiffusion() {
+    await demarrerDiffusion();
+    if (diffusion.lien && tvChoisie) await ouvrirChrome();
+  }
+
+  async function chercherEcrans() {
+    if (rechercheEnCours) return;
+    rechercheEnCours = true;
+    erreurRecherche = '';
+    try { ecransDetectes = await invoke<EcranDetecte[]>('chercher_ecrans_reseau'); }
+    catch (e) { erreurRecherche = String(e); }
+    finally { rechercheEnCours = false; }
+  }
 
   async function refresh() {
     loading = true;
@@ -29,6 +69,7 @@
         getPlayerViewStatus()
       ]);
       monitors = mons;
+      if (!mons[ecranDiffusion]) ecranDiffusion = Math.max(mons.findIndex(ecran => ecran.is_primary), 0);
       viewStatus = status;
     } catch (err: any) {
       console.error('Erreur chargement écrans:', err);
@@ -40,6 +81,7 @@
 
   onMount(() => {
     refresh();
+    if (isTauri()) void chercherEcrans();
   });
 
   async function handleLaunch(index: number) {
@@ -87,9 +129,21 @@
     }
   }
 
+  async function preparerDiffusion() {
+    actionLoading = true;
+    try {
+      await openPlayerView(ecranDiffusion, false);
+      onLaunched?.('Vue Joueurs prête à diffuser');
+      await refresh();
+    } catch (err) {
+      errorMessage = `Impossible d’ouvrir la Vue Joueurs : ${err}`;
+    } finally { actionLoading = false; }
+  }
+
   async function handleClosePlayer() {
     actionLoading = true;
     try {
+      await arreterDiffusion();
       await closePlayerView();
       await refresh();
       onLaunched?.('Vue Joueurs fermée');
@@ -152,6 +206,70 @@
     {/if}
 
     <div class="modal-body">
+      <section class="diffusion-reseau">
+        <h4>Diffuser sur le réseau local</h4>
+        {#if !diffusion.lien}
+          <label class="ecrans-source">Écrans disponibles sur ce PC
+            <select bind:value={ecranDiffusion} disabled={loading || actionLoading || diffusion.enCours || !monitors.length}>
+              {#if !monitors.length}<option>{loading ? 'Recherche en cours…' : 'Aucun écran détecté'}</option>{/if}
+              {#each monitors as ecran, index (index)}
+                <option value={index}>Écran {index + 1} · {ecran.name || 'Moniteur'} · {ecran.size[0]} × {ecran.size[1]}{ecran.is_primary ? ' · Principal' : ''}</option>
+              {/each}
+            </select>
+          </label>
+        {/if}
+        {#if diffusion.lien}
+          <p>Ouvre ce lien sur une TV, une tablette ou un PC connecté au même réseau.</p>
+          <div class="diffusion-lien">
+            <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(diffusion.lien.qr_svg)}`} alt="QR code de la Vue Joueurs" />
+            <label>Lien du direct <input readonly value={diffusion.lien.url} onfocus={e => e.currentTarget.select()} /></label>
+          </div>
+          <h5>Écrans réseau</h5>
+          {#each diffusion.ecrans as ecran (ecran.id)}
+            <p>{ecran.nom || 'Écran réseau'} · {ecran.etat}</p>
+          {:else}
+            <p>Aucun écran réseau connecté. Sur l’appareil, ouvre le lien et clique sur Rejoindre le direct.</p>
+          {/each}
+          <button class="btn-small danger" onclick={() => arreterDiffusion().catch(e => errorMessage = String(e))}>Arrêter la diffusion</button>
+        {:else if viewStatus.is_open && viewStatus.current_monitor_index === ecranDiffusion}
+          <p>Sélectionne uniquement la fenêtre Vue Joueurs et active le partage de son audio.</p>
+          <button class="btn-small" disabled={diffusion.enCours || actionLoading} onclick={lancerDiffusion}>
+            {diffusion.enCours ? 'Sélection de la fenêtre…' : 'Diffuser l’image et le son'}
+          </button>
+        {:else}
+          <button class="btn-small" disabled={actionLoading || loading || !monitors.length} onclick={preparerDiffusion}>Ouvrir la Vue Joueurs pour diffuser</button>
+        {/if}
+        {#if isTauri()}
+          <div class="recherche-reseau">
+            <h5>Écrans détectés sur le réseau</h5>
+            <button type="button" class="btn-small" disabled={rechercheEnCours} onclick={chercherEcrans}>
+              {rechercheEnCours ? 'Recherche en cours…' : 'Rechercher sur le réseau'}
+            </button>
+          </div>
+          {#each ecransDetectes as ecran (ecran.identifiant)}
+            {#if ecran.protocole === 'Google Cast'}
+              <button type="button" class="btn-small tv-detectee"
+                aria-pressed={tvChoisie?.identifiant === ecran.identifiant}
+                disabled={actionLoading || ouvertureChrome || diffusion.enCours}
+                onclick={() => choisirTv(ecran)}>
+                {ecran.nom} <small>Google Cast · via Chrome</small>
+              </button>
+            {:else}
+              <p>{ecran.nom} · {ecran.protocole}</p>
+            {/if}
+          {:else}
+            {#if !rechercheEnCours && !erreurRecherche}<p>Aucun écran Google Cast ou AirPlay détecté.</p>{/if}
+          {/each}
+          {#if tvChoisie}
+            <p>TV choisie : <strong>{tvChoisie.nom}</strong>. {diffusion.lien ? 'Confirme ce téléviseur dans le menu Caster de Chrome.' : 'Lance le partage de l’image et du son pour ouvrir le direct dans Chrome.'}</p>
+            {#if diffusion.lien}
+              <button class="btn-small" disabled={ouvertureChrome} onclick={ouvrirChrome}>Ouvrir le direct dans Chrome</button>
+            {/if}
+          {/if}
+          {#if erreurRecherche}<p class="diffusion-message" role="alert">{erreurRecherche}</p>{/if}
+        {/if}
+        {#if diffusion.message}<p class="diffusion-message" role="status">{diffusion.message}</p>{/if}
+      </section>
       {#if loading}
         <div class="loading-state">
           <span class="spinner">⏳</span>
@@ -463,6 +581,21 @@
   }
 
   /* Body */
+  .diffusion-reseau { padding: 14px; margin-bottom: 16px; border: 1px solid var(--border, #363943); border-radius: 8px; }
+  .tv-detectee { display: flex; justify-content: space-between; gap: 12px; width: 100%; margin-top: 6px; text-align: left; }
+  .tv-detectee[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .tv-detectee small { opacity: .8; }
+  .recherche-reseau { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .ecrans-source { display: grid; gap: 5px; margin: 8px 0 12px; }
+  .ecrans-source select { width: 100%; padding: 6px; }
+  .diffusion-reseau h5 { margin: 10px 0 5px; font-size: 13px; }
+  .diffusion-reseau h4 { margin: 0 0 8px; }
+  .diffusion-reseau p { margin: 6px 0 10px; }
+  .diffusion-lien { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .diffusion-lien img { width: 92px; height: 92px; background: white; }
+  .diffusion-lien label { flex: 1; min-width: 0; display: grid; gap: 4px; }
+  .diffusion-lien input { width: 100%; }
+  .diffusion-message { color: #ff9a91; }
   .modal-body {
     padding: 20px 24px;
     overflow-y: auto;

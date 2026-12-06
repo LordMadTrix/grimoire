@@ -3,6 +3,7 @@
   import { emitToPlayerView, askOllama } from '$lib/api';
   import { notifStore } from '$lib/stores/notifications.svelte';
   import { getAiModel } from '$lib/stores/settings.svelte';
+  import { diffusion } from '$lib/stores/diffusion.svelte';
   import { ttsReader } from '$lib/stores/ttsReader.svelte';
   import { synthesizeNeuralSpeech } from '$lib/services/edgeTts';
   import { computeProjectileTarget } from '$lib/vtt/lighting';
@@ -173,10 +174,12 @@
   let showImprovBox = $state(false);
   let improvQuestion = $state('');
   let isImprovising = $state(false);
+  let partagerVoix = $state(false);
 
   async function generateAndSpeakNpc(customPrompt?: string) {
     if (!token || isImprovising) return;
     isImprovising = true;
+    const direct = partagerVoix ? diffusion.lien : null;
     const q = (customPrompt || improvQuestion).trim() || "Qui es-tu et que fais-tu ici ?";
     notifStore.add('🎭', token.name, 'Improvisation en cours...', 'info', 2000);
 
@@ -204,8 +207,23 @@
       // Synthétiser la parole avec la voix du Narrateur ou PNJ
       const voice = ttsReader.selectedVoiceName || 'fr-FR-HenriNeural';
       const audioUrl = await synthesizeNeuralSpeech(cleanReply, voice, 1.0, 1.0);
-      const audio = new Audio(audioUrl);
-      audio.play().catch(() => {});
+      if (direct && diffusion.lien?.url === direct.url) {
+        try {
+          const blob = await (await fetch(audioUrl)).blob();
+          const source = await new Promise<string>((resolve, reject) => {
+            const lecteur = new FileReader();
+            lecteur.onload = () => resolve(String(lecteur.result));
+            lecteur.onerror = () => reject(lecteur.error);
+            lecteur.readAsDataURL(blob);
+          });
+          if (diffusion.lien?.url === direct.url) await emitToPlayerView('voix_pnj_diffusion', { source });
+        } finally { URL.revokeObjectURL(audioUrl); }
+      } else {
+        const audio = new Audio(audioUrl);
+        const liberer = () => URL.revokeObjectURL(audioUrl);
+        audio.addEventListener('ended', liberer, { once: true });
+        audio.play().catch(liberer);
+      }
 
       showImprovBox = false;
       improvQuestion = '';
@@ -392,6 +410,9 @@
               placeholder="Question des PJ ou situation..."
               onkeydown={(e) => e.key === 'Enter' && generateAndSpeakNpc()}
             />
+            {#if diffusion.lien}
+              <label><input type="checkbox" bind:checked={partagerVoix} /> Faire entendre la voix du PNJ dans le direct</label>
+            {/if}
             <div class="improv-actions">
               <button class="improv-quick-btn" onclick={() => generateAndSpeakNpc("Qui es-tu et que fais-tu ici ?")} title="Répartie spontanée">
                 🎲 Spontané

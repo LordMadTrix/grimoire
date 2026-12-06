@@ -50,7 +50,9 @@
   } from '$lib/stores/vtt.svelte';
   import { loadAndDisplayMap } from '$lib/services/mapResolver';
   import { listen } from '$lib/tauriEvent';
-  import { switchMode } from '$lib/mode';
+  import { cleProfilMj, profilMjActif, repertoiresProfilMj, retenirRepertoireMj } from '$lib/profils/profils';
+  import { fermerSessionMj, modifierMotDePasse, profilProtege, verifierNouveauMotDePasse } from '$lib/profils/sessionMj';
+  import { arreterDiffusion } from '$lib/stores/diffusion.svelte';
 
   function handleSpellPlace(x: number, y: number, radius?: number, angle?: number, length?: number) {
     addSpell({
@@ -293,10 +295,10 @@
   const _unlistenApp: (() => void)[] = [];
   onMount(() => {
     (async () => {
-      const lastVault = localStorage.getItem('last_vault_path');
+      const lastVault = localStorage.getItem(cleDernierCoffre);
       if (lastVault) {
         try { await loadVault(lastVault); }
-        catch { localStorage.removeItem('last_vault_path'); }
+        catch { localStorage.removeItem(cleDernierCoffre); }
       }
       setTimeout(() => updateModalRef?.runCheck(), 8000);
       
@@ -553,6 +555,75 @@
     };
   });
 
+  const profilCoffre = profilMjActif();
+  const cleDernierCoffre = cleProfilMj(profilCoffre, 'last_vault_path');
+  const coffresDuProfil = $derived.by(() => {
+    getVaultPath();
+    return repertoiresProfilMj(profilCoffre);
+  });
+  let erreurProfil = $state('');
+  let changementProfil = $state(false);
+  let protege = $state(profilProtege(profilCoffre));
+  let ancienMotDePasse = $state('');
+  let nouveauMotDePasse = $state('');
+  let confirmationMotDePasse = $state('');
+  let modificationProtection = $state(false);
+  let messageProtection = $state('');
+
+  async function enregistrerProtection(e: SubmitEvent) {
+    e.preventDefault();
+    if (modificationProtection) return;
+    modificationProtection = true;
+    messageProtection = '';
+    erreurProfil = '';
+    try {
+      verifierNouveauMotDePasse(nouveauMotDePasse, confirmationMotDePasse);
+      if (!nouveauMotDePasse && !protege) return;
+      await modifierMotDePasse(profilCoffre, ancienMotDePasse, nouveauMotDePasse);
+      protege = profilProtege(profilCoffre);
+      messageProtection = protege ? 'Mot de passe enregistré.' : 'Mot de passe retiré.';
+      ancienMotDePasse = '';
+      nouveauMotDePasse = '';
+      confirmationMotDePasse = '';
+    } catch (e) {
+      erreurProfil = e instanceof Error ? e.message : String(e);
+    } finally { modificationProtection = false; }
+  }
+
+  async function changerProfilHumain() {
+    if (changementProfil || isLoading || modificationProtection) return;
+    if (getIsDirty()) {
+      erreurProfil = 'Enregistre la note en cours avant de changer de MJ.';
+      return;
+    }
+    changementProfil = true;
+    erreurProfil = '';
+    try {
+      if (sessionSaveTimer) { clearTimeout(sessionSaveTimer); sessionSaveTimer = null; }
+      const coffre = getVaultPath();
+      if (coffre && sessionReady && !await saveGmSession(coffre)) {
+        throw new Error('Impossible d’enregistrer la table en cours.');
+      }
+      await arreterDiffusion();
+      await closePlayerView().catch(() => {});
+      await mobileServerStore.stop();
+      fermerSessionMj();
+      window.location.reload();
+    } catch (e) {
+      erreurProfil = e instanceof Error ? e.message : String(e);
+      changementProfil = false;
+    }
+  }
+
+  async function reprendreCoffreProfil(dossier: string) {
+    if (changementProfil || isLoading) return;
+    isLoading = true;
+    erreurProfil = '';
+    try { await loadVault(dossier); }
+    catch (e) { erreurProfil = `Impossible d’ouvrir ce coffre : ${e}`; }
+    finally { isLoading = false; }
+  }
+
   /**
    * Ouvre un coffre. Si un autre était ouvert, on l'enregistre puis on recharge la page :
    * aucun état en mémoire (carte, pions, PNJ, scènes, note ouverte) ne passe de l'un à l'autre.
@@ -564,17 +635,18 @@
       if (getIsDirty() && !window.confirm('La note ouverte contient des modifications non enregistrées. Changer de coffre sans les enregistrer ?')) return;
       if (sessionSaveTimer) { clearTimeout(sessionSaveTimer); sessionSaveTimer = null; }
       if (sessionReady) await saveGmSession(current);
+      await arreterDiffusion();
       sessionReady = false;
       resetVttScene(true); // vide aussi la vue joueurs
-      localStorage.setItem('last_vault_path', vaultPath);
+      retenirRepertoireMj(profilCoffre, vaultPath);
       window.location.reload();
       return;
     }
     sessionReady = false;
+    retenirRepertoireMj(profilCoffre, vaultPath);
     setVaultPath(vaultPath);
     setVaultTree(tree);
     await reindex(vaultPath);
-    localStorage.setItem('last_vault_path', vaultPath);
     await emitToPlayerView('sync_vault_path', { path: vaultPath });
     await loadGmSession(vaultPath);
     sessionReady = true;
@@ -669,17 +741,6 @@
       statusMessage = `Erreur: ${err}`;
       setTimeout(() => { statusMessage = ''; }, 3000);
     }
-  }
-
-  /** Passe au mode MJ IA : on enregistre et on ferme tout ce qui touche à la campagne. */
-  async function goToIaMode() {
-    if (getIsDirty() && !window.confirm('La note ouverte contient des modifications non enregistrées. Passer au mode MJ IA sans les enregistrer ?')) return;
-    if (sessionSaveTimer) { clearTimeout(sessionSaveTimer); sessionSaveTimer = null; }
-    const vp = getVaultPath();
-    if (vp && sessionReady) await saveGmSession(vp);
-    await closePlayerView().catch(() => {});
-    await mobileServerStore.stop();
-    switchMode('ia');
   }
 
   function launchPlayerView() {
@@ -846,9 +907,39 @@
         <span class="logo-icon">📜</span>
         <span class="logo-text">Grimoire</span>
       </div>
-      <button class="mode-switch" onclick={goToIaMode} title="Les parties du MJ IA sont totalement séparées de vos campagnes">
-        Mode MJ humain · passer au MJ IA
-      </button>
+      <details class="profils-mj">
+        <summary>Profil MJ · {profilCoffre.nom}</summary>
+        <button onclick={changerProfilHumain} disabled={changementProfil || isLoading || modificationProtection}>Verrouiller ou changer de profil</button>
+        <details>
+          <summary>{protege ? 'Modifier le mot de passe' : 'Protéger ce profil'}</summary>
+          <form onsubmit={enregistrerProtection}>
+            {#if protege}
+              <label>Mot de passe actuel <input type="password" bind:value={ancienMotDePasse} autocomplete="current-password" maxlength="128" required /></label>
+            {/if}
+            <label>Nouveau mot de passe <input type="password" bind:value={nouveauMotDePasse} autocomplete="new-password" maxlength="128" required={!protege} /></label>
+            <label>Confirmer le mot de passe <input type="password" bind:value={confirmationMotDePasse} autocomplete="new-password" maxlength="128" required={!!nouveauMotDePasse} /></label>
+            {#if protege}<small>Laisse le nouveau mot de passe vide pour retirer la protection.</small>{/if}
+            <button disabled={changementProfil || modificationProtection}>Enregistrer</button>
+          </form>
+        </details>
+        {#if messageProtection}<div role="status">{messageProtection}</div>{/if}
+        {#if coffresDuProfil.length}
+          <label>Reprendre un coffre
+            <select value={getVaultPath()} disabled={changementProfil || isLoading}
+              onchange={async e => {
+                const select = e.currentTarget;
+                await reprendreCoffreProfil(select.value);
+                select.value = getVaultPath();
+              }}>
+              <option value="" disabled>Choisir une campagne</option>
+              {#each coffresDuProfil as dossier (dossier)}
+                <option value={dossier} title={dossier}>{dossier.split(/[/\\]/).filter(Boolean).at(-1) ?? dossier}</option>
+              {/each}
+            </select>
+          </label>
+        {/if}
+        {#if erreurProfil}<p role="alert">{erreurProfil}</p>{/if}
+      </details>
     </div>
 
     {#if getVaultPath()}
@@ -1123,7 +1214,11 @@
 
   .logo-icon { font-size: 24px; }
 
-  .mode-switch { width: 100%; margin-top: 10px; padding: 6px; border-radius: 6px; font-size: 12px; }
+  .profils-mj { margin-top: 10px; font-size: 12px; }
+  .profils-mj summary { cursor: pointer; overflow-wrap: anywhere; }
+  .profils-mj label { display: grid; gap: 4px; margin: 8px 0; }
+  .profils-mj select, .profils-mj input { min-width: 0; width: 100%; }
+  .profils-mj p { color: #ff9a91; }
 
   .logo-text {
     font-size: 20px;
