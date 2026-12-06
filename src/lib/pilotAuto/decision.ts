@@ -28,6 +28,7 @@ export interface PionPilotable {
   name: string;
   x: number;
   y: number;
+  /** Diamètre du pion en pixels, comme `Token.size` (une case par défaut). */
   size?: number;
   hp?: number;
   maxHp?: number;
@@ -141,13 +142,19 @@ function distance(a: { x: number; y: number }, b: { x: number; y: number }): num
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+/** Taille d'un pion en cases (`size` est en pixels). */
+function tailleEnCases(p: PionPilotable, tailleCase: number): number {
+  return p.size && p.size > 0 ? p.size / tailleCase : 1;
+}
+
 /** Écart en cases entre les bords de deux pions (0 = au contact). */
 function ecartCases(a: PionPilotable, b: PionPilotable, tailleCase: number): number {
   const centre = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / tailleCase;
-  return centre - ((a.size ?? 1) + (b.size ?? 1)) / 2;
+  return centre - (tailleEnCases(a, tailleCase) + tailleEnCases(b, tailleCase)) / 2;
 }
 
 function auContact(a: PionPilotable, b: PionPilotable, tailleCase: number): boolean {
+  // Une case d'écart au plus entre les centres de deux pions d'une case : diagonale comprise.
   return ecartCases(a, b, tailleCase) <= 0.05;
 }
 
@@ -296,7 +303,7 @@ export function proposerAction(s: SituationPilote): Proposition {
 
   // 5. Sinon : se rapprocher de l'ennemi le plus proche (en restant derrière le groupe si prudent).
   const cible = plusProche(pion, ennemis)!;
-  let but = pres(cible, pion, ((pion.size ?? 1) + (cible.size ?? 1)) / 2, tailleCase);
+  let but = pres(cible, pion, (tailleEnCases(pion, tailleCase) + tailleEnCases(cible, tailleCase)) / 2, tailleCase);
   let raison = `Se rapproche de ${cible.name}.`;
   if (posture === 'prudent' || posture === 'soutien') {
     const enTete = plusProche(cible, allies);

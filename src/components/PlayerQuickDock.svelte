@@ -15,6 +15,8 @@
   import CelestialArtPickerModal from './CelestialArtPickerModal.svelte';
   import { synthesizeNeuralSpeech } from '$lib/services/edgeTts';
   import { ttsReader } from '$lib/stores/ttsReader.svelte';
+  import { POSTURES, activerPilote, changerPosture, chargerPilotes, desactiverPilote, piloteDe, suivre } from '$lib/stores/pilotAuto.svelte';
+  import type { Posture } from '$lib/pilotAuto/decision.ts';
 
   let { visible = $bindable(true), onClose }: { visible?: boolean; onClose?: () => void } = $props();
 
@@ -34,6 +36,22 @@
   let pollInterval: ReturnType<typeof setInterval> | null = null;
   let unlistenFns: (() => void)[] = [];
   let expandedCards = $state<Set<string>>(new Set());
+
+  // Pilote auto : recharger les personnages pilotés de la campagne ouverte.
+  $effect(() => {
+    getVaultPath();
+    chargerPilotes();
+  });
+
+  function basculerPilote(p: PlayerAccountSummary) {
+    if (piloteDe(p.name)) {
+      desactiverPilote(p.name);
+      notifStore.add('🤖', p.name, 'Pilote auto coupé : le joueur reprend la main.', 'info', 3000);
+    } else {
+      activerPilote(p.name, p.character);
+      notifStore.add('🤖', p.name, 'Pilote auto activé : Grimoire proposera ses actions en combat.', 'success', 4000);
+    }
+  }
 
   function togglePlayerExpand(id: string) {
     const next = new Set(expandedCards);
@@ -1101,6 +1119,16 @@
                     <div class="player-top-tools">
                       <button
                         type="button"
+                        class="map-btn pilot-btn"
+                        class:active={!!piloteDe(p.name)}
+                        aria-pressed={!!piloteDe(p.name)}
+                        onclick={() => basculerPilote(p)}
+                        title={piloteDe(p.name) ? `Couper le pilote auto de ${p.name}` : `Joueur absent : confier ${p.name} au pilote auto`}
+                      >
+                        🤖
+                      </button>
+                      <button
+                        type="button"
                         class="map-btn whisper-btn"
                         onclick={() => openWhisperModal(p)}
                         title="🤫 Chuchoter un secret IA sur le smartphone de ce joueur"
@@ -1181,6 +1209,34 @@
                       {/if}
                     </div>
                   </div>
+
+                  {#if piloteDe(p.name)}
+                    {@const pilote = piloteDe(p.name)!}
+                    <div class="pilot-row" transition:slide={{ duration: 120 }}>
+                      <span class="pilot-lbl">🤖 Pilote auto</span>
+                      <select
+                        class="pilot-select"
+                        value={pilote.posture}
+                        title={POSTURES.find(x => x.id === pilote.posture)?.aide}
+                        onchange={(e) => changerPosture(p.name, e.currentTarget.value as Posture)}
+                      >
+                        {#each POSTURES as posture (posture.id)}
+                          <option value={posture.id}>{posture.libelle}</option>
+                        {/each}
+                      </select>
+                      <select
+                        class="pilot-select"
+                        value={pilote.suitPionId ?? ''}
+                        title="Hors combat, le personnage suit ce pion"
+                        onchange={(e) => suivre(p.name, e.currentTarget.value)}
+                      >
+                        <option value="">Ne suit personne</option>
+                        {#each vttStore.tokens.filter(t => !t.isEnemy && t.id !== getPlayerToken(p)?.id) as t (t.id)}
+                          <option value={t.id}>Suit {t.name}</option>
+                        {/each}
+                      </select>
+                    </div>
+                  {/if}
 
                   <!-- Contrôles détaillés (dépliables d'un clic pour ne pas alourdir la carte) -->
                   {#if isExpanded}
@@ -2255,6 +2311,47 @@
     background: rgba(229, 168, 83, 0.2);
     color: var(--accent, #e5a853);
     border-color: var(--accent, #e5a853);
+  }
+  .pilot-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 3px 5px;
+    font-size: 10px;
+    filter: grayscale(1);
+    opacity: 0.7;
+  }
+  .pilot-btn:hover { opacity: 1; }
+  .pilot-btn.active {
+    filter: none;
+    opacity: 1;
+    background: rgba(56, 189, 248, 0.2);
+    border-color: #38bdf8;
+  }
+  .pilot-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 5px;
+    padding: 4px 6px;
+    border-radius: 5px;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .pilot-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    color: #7dd3fc;
+    white-space: nowrap;
+  }
+  .pilot-select {
+    flex: 1;
+    min-width: 0;
+    font-size: 10px;
+    padding: 2px 3px;
+    background: rgba(0, 0, 0, 0.35);
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
   }
 
   /* ── Jauge Fine ── */

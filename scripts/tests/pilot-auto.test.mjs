@@ -162,3 +162,13 @@ test('ignore les ennemis cachés et ceux à 0 PV', () => {
   const p = proposerAction(situation({ autres: [gobelin('1', 3, 2, { visible: false }), gobelin('2', 2, 3, { hp: 0 })] }));
   assert.equal(p.action, 'attendre');
 });
+
+test('size est en pixels : un pion de 70 px sur une grille de 70 fait une case', () => {
+  const s = situation({ pion: { size: 50 }, autres: [gobelin('1', 2, 6, { size: 50 }), gobelin('2', 3, 3, { size: 50 })] });
+  s.tailleCase = 50;
+  const p = proposerAction(s);
+  assert.equal(p.action, 'attaque_contact');
+  assert.equal(p.cibleId, '2');
+  const loin = situation({ pion: { size: 50 }, autres: [gobelin('1', 2, 6, { size: 50 })] });
+  assert.equal(proposerAction(loin).action, 'rapprochement');
+});

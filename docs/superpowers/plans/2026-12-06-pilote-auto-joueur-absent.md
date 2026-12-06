@@ -65,19 +65,19 @@
 - [x] **2.5** Tests `scripts/tests/pilot-auto.test.mjs` (`node --test`, Node 24 lit le TypeScript directement) : un scénario par règle, plus le cas d'une fiche vide et le cas d'un mur entre le pion et l'ennemi.
 
 ### Tâche 3 : Store du pilote auto (`src/lib/stores/pilotAuto.svelte.ts`)
-- [ ] **3.1** État : `pilotes: Record<nomJoueur, { actif: boolean; posture: Posture; suitPionId?: string; journal: EntreeJournal[] }>`.
-- [ ] **3.2** Persistance par profil MJ et par campagne (clé passant par `cleProfilMj`, suffixée du chemin du vault, comme les autres stores).
-- [ ] **3.3** `activerPilote(nom)`, `desactiverPilote(nom)`, `changerPosture(nom, posture)`, `suivre(nom, pionId)`, `noter(nom, texte)`.
-- [ ] **3.4** Ajouter `autopilot?: boolean` au type `Token`, mis à jour à l'activation, pour afficher l'icône sur la carte et sur la Vue Joueurs.
+- [x] **3.1** État : `pilotes: Record<nomJoueur, { actif: boolean; posture: Posture; suitPionId?: string; journal: EntreeJournal[] }>`.
+- [x] **3.2** Persistance par profil MJ et par campagne (clé passant par `cleProfilMj`, suffixée du chemin du vault, comme les autres stores).
+- [x] **3.3** `activerPilote(nom)`, `desactiverPilote(nom)`, `changerPosture(nom, posture)`, `suivre(nom, pionId)`, `noter(nom, texte)`.
+- [x] **3.4** Ajouter `autopilot?: boolean` au type `Token`, mis à jour à l'activation, pour afficher l'icône sur la carte et sur la Vue Joueurs.
 
 ### Tâche 4 : Activation depuis le volet Joueurs Express
-- [ ] **4.1** Dans `PlayerQuickDock.svelte`, sur chaque carte de joueur : bouton `🤖` (activer ou couper le pilote) et, une fois activé, un sélecteur de posture (Prudent, Équilibré, Agressif, Soutien) et « Suivre : [pion] ».
-- [ ] **4.2** Proposer d'office le pilote quand un joueur a un pion sur la carte mais est **hors-ligne** au lancement du combat (`startCombat`) : un toast « Thorgal est absent : activer le pilote auto ? ».
-- [ ] **4.3** Icône 🤖 discrète sur le pion piloté dans `MapCanvas.svelte` et `PlayerView.svelte`, pour que toute la table sache qui joue en automatique.
+- [x] **4.1** Dans `PlayerQuickDock.svelte`, sur chaque carte de joueur : bouton `🤖` (activer ou couper le pilote) et, une fois activé, un sélecteur de posture (Prudent, Équilibré, Agressif, Soutien) et « Suivre : [pion] ».
+- [x] **4.2** Proposer d'office le pilote quand un joueur a un pion sur la carte mais est **hors-ligne** au lancement du combat (`startCombat`) : un toast « Thorgal est absent : activer le pilote auto ? ».
+- [x] **4.3** Icône 🤖 discrète sur le pion piloté dans `MapCanvas.svelte` et `PlayerView.svelte`, pour que toute la table sache qui joue en automatique.
 
 ### Tâche 5 : Carte de proposition au tour du personnage
-- [ ] **5.1** Brancher sur le changement de tour : un `$effect` sur `vttStore.currentTurn` dans le nouveau composant. Si le combattant actif a un `tokenId` piloté, appeler `proposerAction()`. Ne pas modifier `nextTurn()`.
-- [ ] **5.2** `PilotAutoCard.svelte` (carte flottante près de l'initiative), avec l'action, la cible, la raison et une flèche de prévisualisation sur la carte :
+- [x] **5.1** Brancher sur le changement de tour : un `$effect` sur `vttStore.currentTurn` dans le nouveau composant. Si le combattant actif a un `tokenId` piloté, appeler `proposerAction()`. Ne pas modifier `nextTurn()`.
+- [x] **5.2** `PilotAutoCard.svelte` (carte flottante près de l'initiative), avec l'action, la cible, la raison et une flèche de prévisualisation sur la carte :
   - **Appliquer** :
     - déplacer le pion (`updateGmToken`) ;
     - jouer l'animation (`triggerTokenAnimation` ou `triggerVttProjectile`) ;
@@ -85,9 +85,9 @@
     - ouvrir le calculateur de dégâts prérempli si le test réussit.
   - **Autre action** : liste des autres actions possibles (autre cible, tir plutôt que contact, repli, attendre).
   - **Passer le tour** : `nextTurn()`.
-  - **Faire parler** : voir tâche 7.
-- [ ] **5.3** Chaque action appliquée s'inscrit au journal de combat (`addCombatLogEntry`, acteur « Thorgal (pilote auto) ») et au journal du pilote.
-- [ ] **5.4** Les dégâts subis par l'ennemi restent appliqués **par le MJ**, comme aujourd'hui. Les ennemis n'ont pas de caractéristiques complètes, le pilote ne fait donc pas le test opposé à leur place.
+  - **Faire parler** : voir tâche 7 (bouton pas encore ajouté).
+- [x] **5.3** Chaque action appliquée s'inscrit au journal de combat (`addCombatLogEntry`, acteur « Thorgal (pilote auto) ») et au journal du pilote.
+- [x] **5.4** Les dégâts subis par l'ennemi restent appliqués **par le MJ**, comme aujourd'hui. Les ennemis n'ont pas de caractéristiques complètes, le pilote ne fait donc pas le test opposé à leur place.
 
 ### Tâche 6 : Suivre le groupe hors combat
 - [ ] **6.1** Quand le pion suivi bouge (`updateGmToken`) et qu'aucun combat n'est en cours, déplacer le pion piloté pour rester à une case derrière lui. Il ne traverse pas de mur : s'il est bloqué, il reste sur place et une petite alerte prévient le MJ.
