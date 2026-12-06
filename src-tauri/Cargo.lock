@@ -1722,7 +1722,7 @@ dependencies = [
 
 [[package]]
 name = "grimoire"
-version = "0.8.24"
+version = "0.8.25"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -1755,6 +1755,7 @@ dependencies = [
  "tower-http 0.5.2",
  "uuid",
  "walkdir",
+ "windows-sys 0.61.2",
  "zip",
 ]
 
@@ -4141,6 +4142,7 @@ version = "1.0.149"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "83fc039473c5595ace860d8c4fafa220ff474b3fc6bfdb4293327f1a37e94d86"
 dependencies = [
+ "indexmap 2.14.0",
  "itoa",
  "memchr",
  "serde",

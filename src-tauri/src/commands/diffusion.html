@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grimoire · Vue Joueurs en direct</title>
+<style>
+  body { margin: 0; background: #101117; color: #eee; font: 16px system-ui; }
+  main { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 12px; }
+  video { width: min(100vw, 1600px); max-height: 88dvh; background: #090a0d; }
+  button { padding: .65rem 1rem; border-radius: .4rem; border: 0; background: #efb25f; color: #15110c; }
+</style>
+<main>
+  <p id="cast" hidden></p>
+  <p id="statut" role="status">Prêt à rejoindre la Vue Joueurs.</p>
+  <video id="lecteur" playsinline controls hidden></video>
+  <label id="champ-nom">Nom de cet écran (facultatif) <input id="nom" maxlength="60" placeholder="TV du salon"></label>
+  <button id="ouvrir">Rejoindre le direct</button>
+</main>
+<script type="module">
+const statut = document.querySelector('#statut');
+const bouton = document.querySelector('#ouvrir');
+const lecteur = document.querySelector('#lecteur');
+const champNom = document.querySelector('#champ-nom');
+const nom = document.querySelector('#nom');
+const tv = new URLSearchParams(location.search).get('tv');
+if (tv) {
+  const aide = document.querySelector('#cast');
+  aide.hidden = false;
+  aide.textContent = `Dans Chrome, ouvre ⋮ → Caster, enregistrer et partager → Caster, puis choisis « ${tv} ». La source doit être cet onglet.`;
+  nom.value = 'Relais Chrome';
+}
+let socket;
+let pair;
+let attente;
+
+function finir(message) {
+  clearTimeout(attente);
+  socket?.close();
+  pair?.close();
+  socket = pair = null;
+  lecteur.srcObject = null;
+  lecteur.hidden = true;
+  bouton.hidden = false;
+  champNom.hidden = false;
+  statut.textContent = message;
+}
+
+bouton.onclick = () => {
+  if (!window.RTCPeerConnection) {
+    statut.textContent = 'Ce navigateur ne prend pas en charge le direct.';
+    return;
+  }
+  bouton.hidden = true;
+  champNom.hidden = true;
+  statut.textContent = 'Connexion à Grimoire…';
+  const connexion = new RTCPeerConnection({ iceServers: [] });
+  const destination = new URL(location.pathname + '/ws', location.origin);
+  destination.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const canal = new WebSocket(destination);
+  socket = canal;
+  pair = connexion;
+  attente = setTimeout(() => finir('Impossible de rejoindre le direct.'), 25_000);
+  connexion.ontrack = ({ streams }) => {
+    if (pair !== connexion) return;
+    lecteur.srcObject = streams[0];
+    lecteur.hidden = false;
+    lecteur.play().catch(() => { statut.textContent = 'Appuie sur Lecture pour activer l’image et le son.'; });
+  };
+  connexion.onconnectionstatechange = () => {
+    if (pair !== connexion) return;
+    if (connexion.connectionState === 'connected') {
+      clearTimeout(attente);
+      statut.textContent = 'Vue Joueurs en direct';
+    } else if (['failed', 'closed'].includes(connexion.connectionState)) {
+      finir('La connexion au direct a été interrompue.');
+    }
+  };
+  canal.onclose = () => { if (socket === canal) finir('La diffusion a pris fin.'); };
+  canal.onmessage = async ({ data }) => {
+    try {
+      await connexion.setRemoteDescription(JSON.parse(data));
+      await connexion.setLocalDescription(await connexion.createAnswer());
+      if (connexion.iceGatheringState !== 'complete') {
+        await new Promise(resolve => {
+          const verifier = () => {
+            if (connexion.iceGatheringState !== 'complete') return;
+            connexion.removeEventListener('icegatheringstatechange', verifier);
+            resolve();
+          };
+          connexion.addEventListener('icegatheringstatechange', verifier);
+          setTimeout(() => { connexion.removeEventListener('icegatheringstatechange', verifier); resolve(); }, 5000);
+        });
+      }
+      if (socket === canal) canal.send(JSON.stringify({ ...connexion.localDescription.toJSON(), nom: nom.value.trim() }));
+    } catch { if (socket === canal) finir('Impossible de lire la diffusion.'); }
+  };
+};
+if (tv) bouton.click();
+</script>
+</html>

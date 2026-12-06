@@ -1,3 +1,4 @@
+import { stockageProfilMj } from '$lib/profils/profils';
 import { emitToPlayerView, writeFile, readFile, createDirectory, readFileBase64, broadcastToPlayers } from '../api';
 import { getVaultPath } from './vault.svelte';
 
@@ -225,7 +226,7 @@ export type MapScene = {
 function safeGetStorageBool(key: string, defaultVal: boolean): boolean {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      const v = window.localStorage.getItem(key);
+      const v = stockageProfilMj.getItem(key);
       if (v === 'true') return true;
       if (v === 'false') return false;
     }
@@ -236,7 +237,7 @@ function safeGetStorageBool(key: string, defaultVal: boolean): boolean {
 function safeSetStorage(key: string, value: string): void {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(key, value);
+      stockageProfilMj.setItem(key, value);
     }
   } catch {}
 }
@@ -1243,8 +1244,10 @@ export async function saveGmSession(vaultPath: string) {
       await writeFile(vaultPath, SESSION_PATH, JSON.stringify(data, null, 2));
     } catch (err) {
       console.error('Failed to save VTT session:', err);
+      return false;
     }
   }
+  return true;
 }
 
 export async function loadGmSession(vaultPath: string): Promise<boolean> {

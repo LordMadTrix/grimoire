@@ -34,7 +34,9 @@ Gratuit, open source, sans compte, pour Windows, Linux et macOS.
 - 🗺️ **Table virtuelle (VTT PixiJS v8)** : brouillard de guerre, éclairage dynamique, météo, bulles de dialogue et halos vocaux
 - 🎙️ **Studio de Narration & Voix IA HD** : 13 voix neuronales, casting multi-acteurs (pitch/tempo), effets acoustiques DSP (Caverne, Cathédrale, Télépathie)
 - 🎬 **Studio Cinéma d'Introduction** (défilement 3D Star Wars, météo cinématique, voix-off IA avec ducking, casting des héros, playlists)
-- 🤖 **IA locale (Ollama)** : 100 % privée, hors-ligne, réparties de PNJ instantanées
+- 🤖 **IA locale intégrée** : moteur embarqué (llama.cpp) ou Ollama, 100 % privée et hors-ligne, réparties de PNJ instantanées
+- 🔐 **Profils MJ** : plusieurs MJ sur le même PC, chacun ses campagnes et réglages, avec mot de passe facultatif
+- 📺 **Diffusion de la table sur le réseau** : la Vue Joueurs (image + son) sur une TV, une tablette ou un Chromecast, par simple lien ou QR code
 - 📱 **Joueurs sur smartphone** : un simple QR code, fiches synchronisées, dés, D-Pad VTT et murmures secrets IA
 - 🎵 **Mixeur sonore, Soundscape & Balises `[sfx: ...]`** : +800 pistes, bruitages déclenchés dans les notes et compresseur studio
 - 🎥 **Tracking de figurines par webcam** (ArUco + bagues 3D)
@@ -263,6 +265,27 @@ Pour installer votre table de jeu physique augmentée en 4 étapes simples :
 4. **Étape 4 : Associer vos figurines et jouer !** :
    - Sur la carte du Grimoire, ouvrez les paramètres du pion et renseignez son `Marqueur physique 3D (ArUco ID)`.
    - Déplacez votre figurine sur la table : le pion virtuel et la lumière dynamique s'animent en direct !
+
+---
+
+## 🌟 Nouveautés v0.8.25 — Profils MJ, Diffusion de la Table & Moteur IA Intégré
+
+- **🔐 Profils MJ** :
+  - Au démarrage, l'écran *« Qui mène la partie ? »* permet de choisir son profil ou d'en créer un nouveau.
+  - Chaque profil garde ses propres campagnes, réglages, playlists et voix. Le profil *MJ principal* reprend toutes vos données existantes : rien n'est perdu.
+  - Mot de passe facultatif, modifiable depuis la barre latérale (*Profil MJ › Protéger ce profil*). Le bouton *Verrouiller ou changer de profil* ramène à l'écran d'accueil.
+  - ⚠️ Le mot de passe verrouille l'application, mais les fichiers des campagnes ne sont pas chiffrés sur le disque.
+- **📺 Diffusion de la Table sur le Réseau Local** :
+  - Dans *🖥️ Multi-Écran (Vue Joueurs / TV)…*, section *Diffuser sur le réseau local* : ouvrez la Vue Joueurs, cliquez sur *Diffuser l'image et le son*, puis choisissez la fenêtre Vue Joueurs en activant le partage du son.
+  - Grimoire affiche un lien et un QR code : ouvrez-les sur une TV, une tablette ou un autre PC du même réseau et cliquez sur *Rejoindre le direct*. La liste des écrans connectés s'affiche en direct.
+  - *Rechercher sur le réseau* détecte les téléviseurs Google Cast et AirPlay. Un Chromecast reçoit le direct via le menu *Caster* de Chrome.
+  - Les voix des PNJ passent aussi dans le flux.
+  - Au premier lancement, Windows peut demander d'autoriser Grimoire dans le pare-feu : acceptez pour les réseaux privés.
+- **🤖 Moteur IA Intégré (llama.cpp)** :
+  - Sous Windows, Grimoire embarque son propre moteur d'IA : plus besoin d'installer Ollama. L'assistant propose de télécharger un modèle Qwen3 (4B, 8B ou 14B) selon la puissance de votre PC.
+  - Ollama reste utilisable : ses modèles déjà installés sont repris automatiquement.
+- **🎙️ Transcription du micro de table deux fois plus rapide.**
+- **🗂️ Campagnes isolées** : les fiches des joueurs restent rattachées à leur campagne côté serveur mobile.
 
 ---
 

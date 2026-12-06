@@ -3,7 +3,7 @@
 Ce fichier sert de référence pour tous les assistants IA (Antigravity, Gemini, Claude Code, etc.) travaillant sur le projet **Grimoire**.
 
 ## 🐉 Présentation du Projet
-**Grimoire** est une application desktop pour Maîtres du Jeu TTRPG combinant un éditeur Markdown (style Obsidian), une Table Virtuelle (VTT) haute performance (PixiJS v8), un serveur compagnon mobile PWA et une IA locale (Ollama).
+**Grimoire** est une application desktop pour Maîtres du Jeu TTRPG combinant un éditeur Markdown (style Obsidian), une Table Virtuelle (VTT) haute performance (PixiJS v8), un serveur compagnon mobile PWA, une IA locale (moteur llama.cpp embarqué, Ollama en secours), des profils MJ séparés et la diffusion de la Vue Joueurs sur le réseau local (WebRTC, Google Cast / AirPlay).
 
 - **Frontend** : Svelte 5 (Runes) + Vite + PixiJS v8
 - **Backend Desktop** : Tauri v2 (Rust), SQLite FTS5, Axum (WebSockets / HTTP pour Mobile HUB)

@@ -31,6 +31,11 @@ build/
 # Tauri
 src-tauri/target/
 
+# Moteur llama.cpp, récupéré par scripts/fetch-llama.mjs
+src-tauri/resources/llama/*
+!src-tauri/resources/llama/.gitkeep
+!src-tauri/resources/llama/LICENSE-llama.cpp
+
 # Assets & Vaults
 wfrp_vault/
 example-vault/

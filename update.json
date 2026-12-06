@@ -1,6 +1,6 @@
 {
-  "version": "0.8.23",
-  "changelog": "Version 0.8.23 : l'appli Android trouve la table du MJ en moins d'une seconde (annonce mDNS du Hub mobile), scanner de QR Code natif fiable sur tous les téléphones, vraie icône Grimoire, bouton Retour d'Android qui ferme les fenêtres au lieu de quitter, et plus d'adresse IP par défaut.",
-  "download_url": "https://github.com/LordMadTrix/grimoire/releases/tag/v0.8.23",
-  "release_date": "2026-11-11"
+  "version": "0.8.25",
+  "changelog": "Version 0.8.25 : profils MJ séparés avec mot de passe facultatif, diffusion de la Vue Joueurs (image et son) sur une TV, une tablette ou un Chromecast par lien ou QR code, moteur IA intégré sous Windows (plus besoin d'installer Ollama) et transcription du micro de table deux fois plus rapide.",
+  "download_url": "https://github.com/LordMadTrix/grimoire/releases/tag/v0.8.25",
+  "release_date": "2026-12-06"
 }

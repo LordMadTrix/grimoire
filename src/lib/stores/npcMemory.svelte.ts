@@ -30,7 +30,8 @@ const MAX_INTERACTIONS = 20;
 const MAX_SUMMARY_CHARS = 1200;
 
 let memories = $state<NpcMemory[]>([]);
-let loaded = false;
+/** Coffre dont la mémoire est chargée : jamais celle d'un autre. */
+let loadedVault: string | null = null;
 let loadPromise: Promise<void> | null = null;
 
 function memoryFilePath(): string {
@@ -42,10 +43,12 @@ function normalizeName(name: string): string {
 }
 
 export async function ensureNpcMemoryLoaded(): Promise<void> {
-  if (loaded) return;
-  loadPromise ??= (async () => {
-    const vp = getVaultPath();
-    if (!vp) { loaded = true; return; }
+  const vp = getVaultPath();
+  if (loadedVault === vp) return loadPromise ?? undefined;
+  loadedVault = vp;
+  loadPromise = (async () => {
+    memories = [];
+    if (!vp) return;
     try {
       const raw = await readFile(vp, memoryFilePath());
       const data = JSON.parse(raw);
@@ -53,7 +56,6 @@ export async function ensureNpcMemoryLoaded(): Promise<void> {
     } catch {
       memories = [];
     }
-    loaded = true;
   })();
   return loadPromise;
 }
