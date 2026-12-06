@@ -1,6 +1,6 @@
 {
-  "version": "0.8.26",
-  "changelog": "Version 0.8.26 : pilote auto pour le personnage d'un joueur absent. Il suit le groupe hors combat, propose ses actions en combat (validées par le MJ, avec le jet de dé) et le joueur reçoit sur son téléphone le résumé de son absence à son retour.",
-  "download_url": "https://github.com/LordMadTrix/grimoire/releases/tag/v0.8.26",
+  "version": "0.8.27",
+  "changelog": "Version 0.8.27 : en fin de partie, l'IA locale écrit la chronique de la séance pour les joueurs et le « Précédemment… » de la suivante ; entre deux séances, les joueurs déclarent leurs actions sur leur téléphone et le MJ les valide ; le joueur absent laisse sa posture et une consigne au pilote auto.",
+  "download_url": "https://github.com/LordMadTrix/grimoire/releases/tag/v0.8.27",
   "release_date": "2026-12-06"
 }

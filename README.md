@@ -36,6 +36,8 @@ Gratuit, open source, sans compte, pour Windows, Linux et macOS.
 - 🎬 **Studio Cinéma d'Introduction** (défilement 3D Star Wars, météo cinématique, voix-off IA avec ducking, casting des héros, playlists)
 - 🤖 **IA locale intégrée** : moteur embarqué (llama.cpp) ou Ollama, 100 % privée et hors-ligne, réparties de PNJ instantanées
 - 🤖 **Pilote auto** : le personnage d'un joueur absent suit le groupe et propose ses actions en combat, validées par le MJ
+- 📜 **Chronique de séance** : en fin de partie, l'IA locale écrit le récit de la séance pour les joueurs, puis le « Précédemment… » de la suivante
+- 🌙 **Jeu entre deux séances** : les joueurs déclarent achats, artisanat ou lettres sur leur téléphone, le MJ valide
 - 🔐 **Profils MJ** : plusieurs MJ sur le même PC, chacun ses campagnes et réglages, avec mot de passe facultatif
 - 📺 **Diffusion de la table sur le réseau** : la Vue Joueurs (image + son) sur une TV, une tablette ou un Chromecast, par simple lien ou QR code
 - 📱 **Joueurs sur smartphone** : un simple QR code, fiches synchronisées, dés, D-Pad VTT et murmures secrets IA
@@ -269,7 +271,9 @@ Pour installer votre table de jeu physique augmentée en 4 étapes simples :
 
 ---
 
-## 🌟 Prochaine version — Chronique de Séance & Précédemment
+## 🌟 Nouveautés v0.8.27 — Chronique de Séance, Jeu Entre Deux Séances & Consignes du Pilote Auto
+
+### 📜 Chronique de Séance & Précédemment
 
 - **📜 Clore la séance** (menu *🧙‍♂️ MJ*) : Grimoire rassemble ce qu'il a noté pendant la partie (combats, quêtes, chronologie, actions du pilote auto, notes des joueurs) et l'IA locale en écrit la chronique. Ajoutez vos propres notes ou collez la transcription du micro : elles font foi.
   - Vous relisez et corrigez la chronique, puis elle est rangée dans le dossier `Chroniques/` de la campagne et envoyée dans l'onglet *Reçus* de l'appli des joueurs.
@@ -277,17 +281,13 @@ Pour installer votre table de jeu physique augmentée en 4 étapes simples :
 - **📜 Précédemment…** (Studio Cinéma d'Introduction) : un clic résume la dernière chronique en 3 ou 4 phrases, prêtes à être lues par la voix-off au début de la séance suivante.
 - **Correctif** : la « Chronique de session » du journal des quêtes et les textes de l'Assistant Narratif arrivent enfin sur les téléphones (mauvais nom d'événement).
 
----
-
-## 🌟 Prochaine version — Le Jeu Entre Deux Séances
+### 🌙 Le Jeu Entre Deux Séances
 
 - **🌙 Entre deux séances** : dans l'onglet *📜 Journal* de l'appli Compagnon, chaque joueur déclare ce que fait son personnage avant la prochaine partie (achat, artisanat, entraînement, lettre à un PNJ, enquête…). Ça marche hors connexion : les actions partent au MJ dès que le téléphone rejoint la table.
 - Le MJ les retrouve dans *👥 Joueurs › 🌙 Entre deux séances*, les **valide** ou les **refuse** avec un mot (prix, résultat, conséquence), et la décision s'affiche sur le téléphone du joueur.
 - Les actions sont enregistrées dans la campagne (`.grimoire/entre-seances.json`).
 
----
-
-## 🌟 Prochaine version — Consignes du Joueur pour le Pilote Auto
+### 🤖 Consignes du Joueur pour le Pilote Auto
 
 - **🤖 Si je manque une séance** (appli Compagnon, onglet *👥 Groupe*) : le joueur choisit à l'avance la posture de son personnage (prudent, équilibré, agressif, soutien) et laisse une consigne au MJ (« protège Elanor, ne gaspille pas les flèches »). Elles sont rangées dans sa fiche, donc connues du MJ même quand il est absent.
 - À l'activation du pilote auto, sa posture est reprise ; sa consigne s'affiche dans Joueurs Express et sur la carte de proposition, et l'IA s'en sert pour ses répliques.

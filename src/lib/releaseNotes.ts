@@ -37,6 +37,33 @@ const COMPANION_WARNING =
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.8.27',
+    title: 'Chronique de séance et jeu entre deux séances',
+    items: [
+      {
+        icon: '📜',
+        title: 'Clore la séance',
+        text: 'Menu 🧙‍♂️ MJ › Clore la séance : l’IA écrit la chronique de la partie à partir de ce que Grimoire a noté. Vous la relisez, puis elle part sur les téléphones.',
+      },
+      {
+        icon: '🎬',
+        title: 'Précédemment…',
+        text: 'Dans le Studio d’introduction, un clic résume la dernière chronique pour ouvrir la séance suivante.',
+      },
+      {
+        icon: '🌙',
+        title: 'Entre deux séances',
+        text: 'Les joueurs déclarent achats, artisanat ou lettres dans leur appli, même hors connexion. Validez-les dans 👥 Joueurs › Entre deux séances.',
+      },
+      {
+        icon: '🤖',
+        title: 'Consignes pour le pilote auto',
+        text: 'Le joueur qui sera absent choisit sa posture et laisse une consigne (« protège Elanor ») depuis son téléphone.',
+      },
+    ],
+    warning: 'L’appli Android des joueurs a changé : invitez-les à la mettre à jour avec le QR Code du Hub mobile.',
+  },
+  {
     version: '0.8.26',
     title: 'Pilote auto pour les joueurs absents',
     items: [
