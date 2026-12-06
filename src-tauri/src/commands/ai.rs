@@ -685,6 +685,7 @@ mod tests {
     use super::*;
 
     #[tokio::test]
+    #[ignore = "nécessite un serveur Ollama lancé : cargo test -- --ignored"]
     async fn test_find_ollama_and_active_host() {
         let bin = find_ollama_binary(None);
         println!("Detected Ollama binary: {:?}", bin);
@@ -697,6 +698,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "nécessite un serveur Ollama lancé : cargo test -- --ignored"]
     async fn test_pull_nonexistent_model_fails() {
         let client = reqwest::Client::new();
         let host = get_active_ollama_host(&client).await.expect("Ollama must be running");
@@ -729,6 +731,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "nécessite un serveur Ollama lancé : cargo test -- --ignored"]
     async fn test_ask_ollama_fallback_to_installed_model() {
         let client = reqwest::Client::new();
         let host = get_active_ollama_host(&client).await.expect("Ollama must be running");
