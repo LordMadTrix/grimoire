@@ -1,0 +1,26 @@
+# Created using Grimoire Manifest Generator
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+
+PackageIdentifier: madtrix.Grimoire
+PackageVersion: 0.8.26
+InstallerType: inno
+Scope: machine
+InstallModes:
+  - interactive
+  - silent
+UpgradeBehavior: install
+Commands:
+  - grimoire
+FileExtensions:
+  - md
+Installers:
+  - Architecture: x64
+    InstallerType: inno
+    InstallerUrl: https://github.com/LordMadTrix/grimoire/releases/download/v0.8.26/Grimoire_V0.8.26_X86.exe
+    InstallerSha256: d152f525c526f53e5c271a7f993fae8bff10b3a6c5ed7eb2e46d2007e3312bbb
+  - Architecture: x64
+    InstallerType: wix
+    InstallerUrl: https://github.com/LordMadTrix/grimoire/releases/download/v0.8.26/Grimoire_V0.8.26_X86.msi
+    InstallerSha256: e6ac45be5be32f3628cbb7061f799853a9b21c65e94407bab07531b45d29f7da
+ManifestType: installer
+ManifestVersion: 1.6.0
