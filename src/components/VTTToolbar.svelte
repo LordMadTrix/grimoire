@@ -50,6 +50,7 @@
   import NpcRelationMap from './NpcRelationMap.svelte';
   import CombatLog from './CombatLog.svelte';
   import DamageCalculator from './DamageCalculator.svelte';
+  import ClotureSeanceModal from './ClotureSeanceModal.svelte';
   import EncounterGenerator from './EncounterGenerator.svelte';
   import RoomGenerator from './RoomGenerator.svelte';
   import WeatherPlanner from './WeatherPlanner.svelte';
@@ -229,6 +230,7 @@
   let showRelationMap = $state(false);
   let showCombatLogPanel = $state(false);
   let showDamageCalc = $state(false);
+  let showClotureSeance = $state(false);
   let showEncounterGen = $state(false);
   let showRoomGen = $state(false);
   let showWeatherPlanner = $state(false);
@@ -1116,6 +1118,7 @@
         <button class="dropdown-item" onclick={() => { herboriste?.toggle(); activeMenu = null; }}>🌿 Guide de l'Herboriste</button>
         <button class="dropdown-item" onclick={() => { advLib?.toggle(); activeMenu = null; }}>🗺️ Aventures</button>
         <button class="dropdown-item" onclick={() => { sessionExport?.toggle(); activeMenu = null; }}>💾 Export Session</button>
+        <button class="dropdown-item" onclick={() => { showClotureSeance = true; activeMenu = null; }} title="L'IA écrit la chronique de la séance, rangée dans le coffre et envoyée aux joueurs">📜 Clore la séance…</button>
 
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" class:active={showRelationMap} onclick={() => { showRelationMap = !showRelationMap; activeMenu = null; }}>🕸️ Carte des Relations</button>
@@ -1276,6 +1279,7 @@
 {#if showLootModal}<QuickLootModal onclose={() => showLootModal = false} />{/if}
 {#if showHandoutModal}<HandoutModal onclose={() => showHandoutModal = false} />{/if}
 {#if showDamageCalc}<DamageCalculator onclose={() => showDamageCalc = false} />{/if}
+{#if showClotureSeance}<ClotureSeanceModal onclose={() => showClotureSeance = false} />{/if}
 {#if showEncounterGen}<EncounterGenerator onclose={() => showEncounterGen = false} />{/if}
 {#if showRoomGen}<RoomGenerator onclose={() => showRoomGen = false} />{/if}
 {#if showWeatherPlanner}<WeatherPlanner onclose={() => showWeatherPlanner = false} />{/if}

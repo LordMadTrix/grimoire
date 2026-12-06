@@ -237,6 +237,14 @@
                       {sessionIntroStore.isGeneratingAi ? '✨ Rédaction…' : '✨ Accroche IA'}
                     </button>
                     <button 
+                      class="btn-magic-ai" 
+                      onclick={() => sessionIntroStore.generatePrecedemment()}
+                      disabled={sessionIntroStore.isGeneratingPrecedemment}
+                      title="Résumer la dernière chronique de séance (Clore la séance) pour l'ouverture"
+                    >
+                      {sessionIntroStore.isGeneratingPrecedemment ? '📜 Rédaction…' : '📜 Précédemment'}
+                    </button>
+                    <button 
                       class="btn-voice-over" 
                       class:active={sessionIntroStore.isVoiceOverActive}
                       onclick={() => sessionIntroStore.toggleVoiceOver()}

@@ -199,7 +199,7 @@ ${q.stages.map(s => `  - [${s.done ? 'x' : ' '}] ${s.text}`).join('\n')}
 `;
 
     navigator.clipboard.writeText(md);
-    broadcastToPlayers('handout_push', {
+    broadcastToPlayers('handout', {
       type: 'note',
       title: `Chronique de Session — ${imperialDate}`,
       text: md

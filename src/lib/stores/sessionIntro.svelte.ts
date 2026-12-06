@@ -5,6 +5,7 @@ import { emitToPlayerView, broadcastToPlayers, isTauri, readFileBase64, fetchBin
 import { getVaultPath } from './vault.svelte';
 import { ttsReader } from './ttsReader.svelte';
 import { soundscape } from './soundscape.svelte';
+import { derniereChronique, ecrirePrecedemment } from '$lib/seance/chronique';
 
 const STORAGE_KEY_SRC = 'grimoire_intro_audio_src';
 const STORAGE_KEY_TITLE = 'grimoire_intro_session_title';
@@ -80,6 +81,7 @@ class SessionIntroStore {
   showHeroesCasting = $state(true);
   isVoiceOverActive = $state(false);
   isGeneratingAi = $state(false);
+  isGeneratingPrecedemment = $state(false);
 
   // Compte à rebours avant lancement (0 = inactif)
   countdownDuration = $state(0); // 0, 60, 120, 180, 300
@@ -508,6 +510,29 @@ class SessionIntroStore {
     this.countdownRemaining = 0;
     this.countdownDuration = 0;
     this.syncPlayerIntroScreen();
+  }
+
+  /**
+   * « Précédemment… » : l'IA résume la dernière chronique (Clore la séance) en 3 ou 4 phrases.
+   */
+  async generatePrecedemment() {
+    if (this.isGeneratingPrecedemment) return;
+    this.isGeneratingPrecedemment = true;
+    try {
+      const derniere = await derniereChronique();
+      if (!derniere) {
+        notifStore.add('📜', 'Aucune chronique', 'Utilisez « Clore la séance » à la fin de votre prochaine partie.', 'info', 5000);
+        return;
+      }
+      this.sessionNarration = await ecrirePrecedemment(derniere.texte);
+      this.saveState();
+      this.syncPlayerIntroScreen();
+      notifStore.add('📜', 'Précédemment…', `Résumé de « ${derniere.entree.titre} » prêt à être lu.`, 'success', 3500);
+    } catch (e) {
+      notifStore.add('⚠️', 'Précédemment…', e instanceof Error ? e.message : String(e), 'warn', 4500);
+    } finally {
+      this.isGeneratingPrecedemment = false;
+    }
   }
 
   /**
