@@ -1,7 +1,7 @@
-# 📖 Le Grand Grimoire — Guide Encyclopédique de A à Z (v0.8.24)
+# 📖 Le Grand Grimoire — Guide Encyclopédique de A à Z (v0.8.25)
 
 > **L'Outil Ultime pour Maîtres du Jeu TTRPG**  
-> *Compagnon : Table du MJ trouvée par son Nom & Fiche conservée dans le Téléphone · Mises à jour de l'APK · Dérouleur de Scènes MJ (Scene Runner) · FX de Projectiles & Bruits de Pas VTT · Voix Divines & Démoniaques DSP · Log de Combat Chronologique & Résumé de Bataille IA Ollama · Auto-Scan Wi-Fi Mobile & Mode HUD de Table · Studio de Narration & Voix IA HD Multi-Acteurs (13 voix Edge-TTS) · Bulles de Dialogue & Halos Vocaux VTT synchronisés · Annonceur de Combat Épique · Murmures Secrets IA sur Smartphone · Répartie d'Improvisation PNJ · Balises SFX Synchronisées `[sfx: ...]` · Compagnon Joueur Autonome Offline-First (Android APK & Apple iPhone/iPad PWA) · Table Virtuelle PixiJS v8 · IA Locale Ollama*
+> *Profils MJ & Diffusion de la Table sur TV / Chromecast · Moteur IA Intégré · Compagnon : Table du MJ trouvée par son Nom & Fiche conservée dans le Téléphone · Mises à jour de l'APK · Dérouleur de Scènes MJ (Scene Runner) · FX de Projectiles & Bruits de Pas VTT · Voix Divines & Démoniaques DSP · Log de Combat Chronologique & Résumé de Bataille IA Ollama · Auto-Scan Wi-Fi Mobile & Mode HUD de Table · Studio de Narration & Voix IA HD Multi-Acteurs (13 voix Edge-TTS) · Bulles de Dialogue & Halos Vocaux VTT synchronisés · Annonceur de Combat Épique · Murmures Secrets IA sur Smartphone · Répartie d'Improvisation PNJ · Balises SFX Synchronisées `[sfx: ...]` · Compagnon Joueur Autonome Offline-First (Android APK & Apple iPhone/iPad PWA) · Table Virtuelle PixiJS v8 · IA Locale Ollama*
 
 ---
 
@@ -31,7 +31,7 @@
 22. [Dérouleur de Scènes MJ, FX de Projectiles, Voix Divines & Log de Combat (v0.8.19)](#22-dérouleur-de-scènes-mj-fx-de-projectiles-voix-divines--log-de-combat-v0819)
 23. [Compagnon Mobile : Table trouvée par son Nom, Fiche Sauvegardée & Mises à jour (v0.8.20 – v0.8.21)](#23-compagnon-mobile--table-trouvée-par-son-nom-fiche-sauvegardée--mises-à-jour-v0820--v0821)
 24. [PV Max, Installation Voix IA, Ergonomie Joueurs Express & Tir Intelligent (v0.8.24)](#24-modification-directe-des-pv-max--installation-automatique-des-voix-ia-v0824)
-25. [Profils MJ, Diffusion de la Table & Moteur IA Intégré](#25-profils-mj-diffusion-de-la-table--moteur-ia-intégré)
+25. [Profils MJ, Diffusion de la Table & Moteur IA Intégré (v0.8.25)](#25-profils-mj-diffusion-de-la-table--moteur-ia-intégré-v0825)
 
 ---
 
@@ -1006,7 +1006,7 @@ Si vous disposez d'une imprimante 3D (FDM ou Résine) :
   - **Pion non orienté (sans angle de regard défini)** : Le système calcule la distance euclidienne de tous les ennemis présents sur la carte et cible automatiquement l'ennemi le plus proche.
   - **Menu contextuel étendu** : Le clic droit permet également de choisir spécifiquement le type de tir (`🏹 Flèche`, `🔥 Boule de Feu`, `⚡ Éclair Foudroyant`, `🔮 Énergie Mystique`) avec la même intelligence de visée automatique.
 
-## 25. Profils MJ, Diffusion de la Table & Moteur IA Intégré
+## 25. Profils MJ, Diffusion de la Table & Moteur IA Intégré (v0.8.25)
 
 ### 1. Les Profils MJ
 - **Au démarrage**, Grimoire affiche l'écran *« Qui mène la partie ? »*. Choisissez votre profil puis cliquez sur **Ouvrir le profil**.

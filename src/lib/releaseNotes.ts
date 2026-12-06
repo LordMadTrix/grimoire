@@ -37,6 +37,33 @@ const COMPANION_WARNING =
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.8.25',
+    title: 'Profils MJ et diffusion de la table',
+    items: [
+      {
+        icon: '🔐',
+        title: 'Un profil par MJ',
+        text: 'Au démarrage, choisissez votre profil ou créez-en un. Chacun garde ses campagnes et réglages, avec un mot de passe facultatif. Vos données actuelles sont dans « MJ principal ».',
+      },
+      {
+        icon: '📺',
+        title: 'La table sur une TV ou une tablette',
+        text: 'Dans 🖥️ Multi-Écran, « Diffuser l’image et le son » donne un lien et un QR code à ouvrir sur un appareil du même Wi-Fi. Les Chromecast passent par le menu Caster de Chrome.',
+      },
+      {
+        icon: '🤖',
+        title: 'IA intégrée, sans Ollama',
+        text: 'Sous Windows, Grimoire fait tourner l’IA lui-même : choisissez un modèle Qwen 3 dans l’assistant IA. Les modèles Ollama déjà installés restent utilisables.',
+      },
+      {
+        icon: '🎙️',
+        title: 'Micro de table plus rapide',
+        text: 'La transcription de la séance est deux fois plus rapide.',
+      },
+    ],
+    warning: 'Au premier partage de la table, Windows peut demander d’autoriser Grimoire dans le pare-feu : acceptez pour les réseaux privés, sinon la TV ne pourra pas se connecter.',
+  },
+  {
     version: '0.8.23',
     title: 'Appli Android : plus rapide et plus fiable',
     items: [

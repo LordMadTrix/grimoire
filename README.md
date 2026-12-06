@@ -268,7 +268,7 @@ Pour installer votre table de jeu physique augmentée en 4 étapes simples :
 
 ---
 
-## 🌟 Prochaine version — Profils MJ, Diffusion de la Table & Moteur IA Intégré
+## 🌟 Nouveautés v0.8.25 — Profils MJ, Diffusion de la Table & Moteur IA Intégré
 
 - **🔐 Profils MJ** :
   - Au démarrage, l'écran *« Qui mène la partie ? »* permet de choisir son profil ou d'en créer un nouveau.
