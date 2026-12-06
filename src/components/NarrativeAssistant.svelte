@@ -210,7 +210,7 @@
   }
 
   function sendAsHandout(text: string, title = 'Narration MJ') {
-    broadcastToPlayers('handout_push', {
+    broadcastToPlayers('handout', {
       type: 'note',
       title,
       text
