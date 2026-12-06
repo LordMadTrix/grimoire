@@ -35,6 +35,7 @@ Gratuit, open source, sans compte, pour Windows, Linux et macOS.
 - 🎙️ **Studio de Narration & Voix IA HD** : 13 voix neuronales, casting multi-acteurs (pitch/tempo), effets acoustiques DSP (Caverne, Cathédrale, Télépathie)
 - 🎬 **Studio Cinéma d'Introduction** (défilement 3D Star Wars, météo cinématique, voix-off IA avec ducking, casting des héros, playlists)
 - 🤖 **IA locale intégrée** : moteur embarqué (llama.cpp) ou Ollama, 100 % privée et hors-ligne, réparties de PNJ instantanées
+- 🤖 **Pilote auto** : le personnage d'un joueur absent suit le groupe et propose ses actions en combat, validées par le MJ
 - 🔐 **Profils MJ** : plusieurs MJ sur le même PC, chacun ses campagnes et réglages, avec mot de passe facultatif
 - 📺 **Diffusion de la table sur le réseau** : la Vue Joueurs (image + son) sur une TV, une tablette ou un Chromecast, par simple lien ou QR code
 - 📱 **Joueurs sur smartphone** : un simple QR code, fiches synchronisées, dés, D-Pad VTT et murmures secrets IA
@@ -268,7 +269,7 @@ Pour installer votre table de jeu physique augmentée en 4 étapes simples :
 
 ---
 
-## 🌟 Prochaine version — Pilote Automatique pour les Joueurs Absents
+## 🌟 Nouveautés v0.8.26 — Pilote Automatique pour les Joueurs Absents
 
 - **🤖 Un joueur manque la séance ? Son personnage continue avec le groupe.**
   - Dans **Joueurs Express**, le bouton 🤖 confie le personnage au pilote auto. Une icône 🤖 apparaît sur son pion, côté MJ et sur la Vue Joueurs.
