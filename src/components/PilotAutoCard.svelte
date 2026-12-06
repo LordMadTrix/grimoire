@@ -40,6 +40,10 @@
         prompt: promptPersonnage(pilote.personnage, pilote.nom, pilote.posture, situation),
       });
       if (replique) noter(pilote.nom, `Round ${vttStore.combatRound} : « ${replique} »`);
+    } catch (e) {
+      // La bulle est déjà affichée ; seule la voix neuronale a échoué (edge-tts absent, hors ligne…).
+      console.warn('Réplique du pilote auto :', e);
+      notifStore.add('⚠️', pion.name, 'Voix indisponible : la réplique reste affichée dans la bulle.', 'warn', 3500);
     } finally {
       parle = false;
     }
