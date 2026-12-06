@@ -1722,7 +1722,7 @@ dependencies = [
 
 [[package]]
 name = "grimoire"
-version = "0.8.26"
+version = "0.8.27"
 dependencies = [
  "axum",
  "base64 0.22.1",

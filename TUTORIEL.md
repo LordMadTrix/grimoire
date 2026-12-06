@@ -1,7 +1,7 @@
-# 📖 Le Grand Grimoire — Guide Encyclopédique de A à Z (v0.8.26)
+# 📖 Le Grand Grimoire — Guide Encyclopédique de A à Z (v0.8.27)
 
 > **L'Outil Ultime pour Maîtres du Jeu TTRPG**  
-> *Pilote Auto pour les Joueurs Absents · Profils MJ & Diffusion de la Table sur TV / Chromecast · Moteur IA Intégré · Compagnon : Table du MJ trouvée par son Nom & Fiche conservée dans le Téléphone · Mises à jour de l'APK · Dérouleur de Scènes MJ (Scene Runner) · FX de Projectiles & Bruits de Pas VTT · Voix Divines & Démoniaques DSP · Log de Combat Chronologique & Résumé de Bataille IA Ollama · Auto-Scan Wi-Fi Mobile & Mode HUD de Table · Studio de Narration & Voix IA HD Multi-Acteurs (13 voix Edge-TTS) · Bulles de Dialogue & Halos Vocaux VTT synchronisés · Annonceur de Combat Épique · Murmures Secrets IA sur Smartphone · Répartie d'Improvisation PNJ · Balises SFX Synchronisées `[sfx: ...]` · Compagnon Joueur Autonome Offline-First (Android APK & Apple iPhone/iPad PWA) · Table Virtuelle PixiJS v8 · IA Locale Ollama*
+> *Chronique de Séance & Précédemment · Jeu Entre Deux Séances · Pilote Auto pour les Joueurs Absents · Profils MJ & Diffusion de la Table sur TV / Chromecast · Moteur IA Intégré · Compagnon : Table du MJ trouvée par son Nom & Fiche conservée dans le Téléphone · Mises à jour de l'APK · Dérouleur de Scènes MJ (Scene Runner) · FX de Projectiles & Bruits de Pas VTT · Voix Divines & Démoniaques DSP · Log de Combat Chronologique & Résumé de Bataille IA Ollama · Auto-Scan Wi-Fi Mobile & Mode HUD de Table · Studio de Narration & Voix IA HD Multi-Acteurs (13 voix Edge-TTS) · Bulles de Dialogue & Halos Vocaux VTT synchronisés · Annonceur de Combat Épique · Murmures Secrets IA sur Smartphone · Répartie d'Improvisation PNJ · Balises SFX Synchronisées `[sfx: ...]` · Compagnon Joueur Autonome Offline-First (Android APK & Apple iPhone/iPad PWA) · Table Virtuelle PixiJS v8 · IA Locale Ollama*
 
 ---
 
@@ -33,8 +33,8 @@
 24. [PV Max, Installation Voix IA, Ergonomie Joueurs Express & Tir Intelligent (v0.8.24)](#24-modification-directe-des-pv-max--installation-automatique-des-voix-ia-v0824)
 25. [Profils MJ, Diffusion de la Table & Moteur IA Intégré (v0.8.25)](#25-profils-mj-diffusion-de-la-table--moteur-ia-intégré-v0825)
 26. [Pilote Automatique pour les Joueurs Absents (v0.8.26)](#26-pilote-automatique-pour-les-joueurs-absents-v0826)
-27. [Clore la Séance : Chronique & Précédemment](#27-clore-la-séance--chronique--précédemment)
-28. [Le Jeu Entre Deux Séances](#28-le-jeu-entre-deux-séances)
+27. [Clore la Séance : Chronique & Précédemment (v0.8.27)](#27-clore-la-séance--chronique--précédemment-v0827)
+28. [Le Jeu Entre Deux Séances (v0.8.27)](#28-le-jeu-entre-deux-séances-v0827)
 
 ---
 
@@ -1071,7 +1071,7 @@ Quand le joueur se reconnecte à la table, un bandeau propose **Rendre la main**
 
 ---
 
-## 27. Clore la Séance : Chronique & Précédemment
+## 27. Clore la Séance : Chronique & Précédemment (v0.8.27)
 
 ### 1. En fin de partie
 1. Ouvrez le menu **🧙‍♂️ MJ** de la table et choisissez **📜 Clore la séance…**
@@ -1085,7 +1085,7 @@ Dans le **Studio Cinéma d'Introduction**, cliquez sur **📜 Précédemment** �
 
 ---
 
-## 28. Le Jeu Entre Deux Séances
+## 28. Le Jeu Entre Deux Séances (v0.8.27)
 
 ### 1. Côté joueur (appli Compagnon)
 1. Ouvrez l'onglet **📜 Journal** et descendez jusqu'à **🌙 Entre deux séances**.
