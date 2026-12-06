@@ -8,6 +8,7 @@
   import MapCanvas from './components/MapCanvas.svelte';
   import InitiativeTracker from './components/InitiativeTracker.svelte';
   import PilotAutoCard from './components/PilotAutoCard.svelte';
+  import { ecouterEntreSeances } from '$lib/stores/entreSeances.svelte';
   import PilotAutoSuivi from './components/PilotAutoSuivi.svelte';
   import AudioPlayer from './components/AudioPlayer.svelte';
   import SessionIntroPlayer from './components/SessionIntroPlayer.svelte';
@@ -237,6 +238,7 @@
   onMount(() => {
     if (!isTauri()) return;
     mobileServerStore.init();
+    ecouterEntreSeances();
     refreshHubStatus();
     hubPollTimer = setInterval(refreshHubStatus, 5000);
     return () => {

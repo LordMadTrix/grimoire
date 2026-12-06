@@ -1675,6 +1675,12 @@ async fn handle_player_message(
                 "id": player_id, "name": player_name, "entry": env.data
             })).await;
         }
+        // Actions déclarées entre deux séances (envoyées dès que le téléphone rejoint la table).
+        "downtime_push" => {
+            emit_to_gm(state, "player_downtime", serde_json::json!({
+                "id": player_id, "name": player_name, "actions": env.data.get("actions").cloned().unwrap_or_default()
+            })).await;
+        }
         "mj_note_push" => {
             save_mj_note_internal(state, &env.data).await;
         }

@@ -214,6 +214,14 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
 /* ── Timestamps dans Reçus ── */
 .recv-time{font-size:10px;color:var(--muted);padding:4px 12px}
 /* ── Journal ── */
+.es-form{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.es-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.es-item{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45}
+.es-item .es-tete{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.es-item .es-rep{margin-top:4px;color:var(--muted);font-style:italic}
+.es-badge{font-size:11px;padding:1px 7px;border-radius:999px;white-space:nowrap;background:rgba(255,255,255,.08);color:var(--muted)}
+.es-badge.ok{background:rgba(34,197,94,.18);color:#86efac}
+.es-badge.non{background:rgba(239,68,68,.18);color:#fca5a5}
 .journ-area{width:100%;flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text);font-size:14px;line-height:1.6;outline:none;resize:none;font-family:serif}
 /* ── Map ── */
 #map-container{width:100%;height:300px;background:#000;border:1px solid var(--border);border-radius:8px;overflow:hidden;position:relative}
@@ -1172,6 +1180,22 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
     <div class="sec">Notes de Session</div>
     <textarea class="journ-area" id="journ-text" placeholder="Racontez votre aventure ici…"></textarea>
     <button class="sbtn" onclick="sendJournal()">💾 Sauvegarder dans le Grimoire</button>
+
+    <div class="sec" style="margin-top:14px">🌙 Entre deux séances</div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.45">Déclarez ce que fait votre personnage avant la prochaine partie. Ça marche hors connexion : vos actions partent au MJ dès que vous rejoignez la table.</div>
+    <div class="es-form">
+      <select class="inp" id="es-type">
+        <option value="achat">🛒 Acheter du matériel</option>
+        <option value="artisanat">⚗️ Fabriquer (potion, forge…)</option>
+        <option value="entrainement">🏋️ S'entraîner</option>
+        <option value="lettre">✉️ Écrire à un PNJ</option>
+        <option value="enquete">🔎 Enquêter, se renseigner</option>
+        <option value="autre">✨ Autre</option>
+      </select>
+      <textarea class="inp" id="es-texte" rows="3" placeholder="Ex. : J'achète une corde et des torches à Altdorf."></textarea>
+      <button class="sbtn" onclick="ajouterActionEntreSeances()">➕ Ajouter cette action</button>
+    </div>
+    <div id="es-list" class="es-list"></div>
   </div>
 
   <!-- ══ REÇUS ══ -->
@@ -3255,6 +3279,7 @@ function connect(){
         updateStatusBanner();
         // Synchroniser immédiatement notre fiche locale avec le MJ
         sendCharacter(true);
+        envoyerEntreSeances();
         showToast('🛡️','Table Rejointe',`Connecté au Grimoire (${targetHost})`,'success',3000);
       }else if(env.event==='auth_error'){
         const errEl=document.getElementById('join-error');
@@ -3394,6 +3419,8 @@ function connect(){
         playMobileSfx(env.data.sfx);
       }else if(env.event==='weather_change'){
         handleMobileWeather(env.data.weather);
+      }else if(env.event==='downtime_result'){
+        recevoirDecisionEntreSeances(env.data);
       }else if(env.event==='private_message'){
         if(!env.data.target_id||env.data.target_id===playerId){
           showPrivateMessage(env.data.message||'');
@@ -3912,6 +3939,49 @@ function sendJournal(){
   send('journal_push', { text, date: new Date().toISOString() });
   showStatus('Journal synchronisé !', true);
 }
+
+// ── Entre deux séances ───────────────────────────────────────────────
+// File d'actions gardée sur le téléphone : statut a_envoyer → envoyee → validee | refusee.
+const ES_CLE='grimoire_entre_seances';
+const ES_ICONES={achat:'🛒',artisanat:'⚗️',entrainement:'🏋️',lettre:'✉️',enquete:'🔎',autre:'✨'};
+function lireEntreSeances(){try{return JSON.parse(localStorage.getItem(ES_CLE)||'[]')}catch{return []}}
+function ecrireEntreSeances(l){localStorage.setItem(ES_CLE,JSON.stringify(l.slice(-50)));renderEntreSeances();}
+function ajouterActionEntreSeances(){
+  const texte=document.getElementById('es-texte').value.trim();
+  if(!texte){alert('Décrivez votre action.');return;}
+  const type=document.getElementById('es-type').value;
+  const l=lireEntreSeances();
+  l.push({id:'es_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,texte,date:new Date().toISOString(),statut:'a_envoyer'});
+  ecrireEntreSeances(l);
+  document.getElementById('es-texte').value='';
+  envoyerEntreSeances();
+  showStatus(ws&&ws.readyState===WebSocket.OPEN?'Action envoyée au MJ':'Action gardée : elle partira à la prochaine connexion',true);
+}
+function envoyerEntreSeances(){
+  if(!ws||ws.readyState!==WebSocket.OPEN)return;
+  const l=lireEntreSeances();
+  const enCours=l.filter(a=>a.statut==='a_envoyer'||a.statut==='envoyee');
+  if(!enCours.length)return;
+  send('downtime_push',{actions:enCours.map(({id,type,texte,date})=>({id,type,texte,date}))});
+  ecrireEntreSeances(l.map(a=>a.statut==='a_envoyer'?{...a,statut:'envoyee'}:a));
+}
+function recevoirDecisionEntreSeances(d){
+  const moi=(playerName||'').trim().toLowerCase();
+  if(!d||!d.player||d.player.trim().toLowerCase()!==moi)return;
+  const l=lireEntreSeances();
+  const a=l.find(x=>x.id===d.id);
+  if(!a||a.statut===d.statut)return;
+  a.statut=d.statut;a.reponse=d.reponse||'';
+  ecrireEntreSeances(l);
+  showToast(d.statut==='validee'?'✅':'❌','Entre deux séances',(d.statut==='validee'?'Le MJ a validé : ':'Le MJ a refusé : ')+a.texte.slice(0,60),d.statut==='validee'?'success':'warn',5000);
+}
+function renderEntreSeances(){
+  const el=document.getElementById('es-list');if(!el)return;
+  const l=lireEntreSeances().slice().reverse();
+  const badge={a_envoyer:['es-badge','📴 À envoyer'],envoyee:['es-badge','⏳ Chez le MJ'],validee:['es-badge ok','✅ Validée'],refusee:['es-badge non','❌ Refusée']};
+  el.innerHTML=l.length?l.map(a=>{const b=badge[a.statut]||badge.a_envoyer;return '<div class="es-item"><div class="es-tete"><span>'+(ES_ICONES[a.type]||'✨')+' '+esc(a.texte)+'</span><span class="'+b[0]+'">'+b[1]+'</span></div>'+(a.reponse?'<div class="es-rep">MJ : '+esc(a.reponse)+'</div>':'')+'</div>'}).join(''):'<div style="font-size:12px;color:var(--muted)">Aucune action déclarée.</div>';
+}
+document.addEventListener('DOMContentLoaded',renderEntreSeances);
 
 // ── Sketchpad ────────────────────────────────────────────────────────
 let skCtx, skCanvas, isSkDrawing=false, skPoints=[];

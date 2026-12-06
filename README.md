@@ -269,6 +269,14 @@ Pour installer votre table de jeu physique augmentée en 4 étapes simples :
 
 ---
 
+## 🌟 Prochaine version — Le Jeu Entre Deux Séances
+
+- **🌙 Entre deux séances** : dans l'onglet *📜 Journal* de l'appli Compagnon, chaque joueur déclare ce que fait son personnage avant la prochaine partie (achat, artisanat, entraînement, lettre à un PNJ, enquête…). Ça marche hors connexion : les actions partent au MJ dès que le téléphone rejoint la table.
+- Le MJ les retrouve dans *👥 Joueurs › 🌙 Entre deux séances*, les **valide** ou les **refuse** avec un mot (prix, résultat, conséquence), et la décision s'affiche sur le téléphone du joueur.
+- Les actions sont enregistrées dans la campagne (`.grimoire/entre-seances.json`).
+
+---
+
 ## 🌟 Nouveautés v0.8.26 — Pilote Automatique pour les Joueurs Absents
 
 - **🤖 Un joueur manque la séance ? Son personnage continue avec le groupe.**

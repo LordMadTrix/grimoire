@@ -33,6 +33,7 @@
 24. [PV Max, Installation Voix IA, Ergonomie Joueurs Express & Tir Intelligent (v0.8.24)](#24-modification-directe-des-pv-max--installation-automatique-des-voix-ia-v0824)
 25. [Profils MJ, Diffusion de la Table & Moteur IA Intégré (v0.8.25)](#25-profils-mj-diffusion-de-la-table--moteur-ia-intégré-v0825)
 26. [Pilote Automatique pour les Joueurs Absents (v0.8.26)](#26-pilote-automatique-pour-les-joueurs-absents-v0826)
+28. [Le Jeu Entre Deux Séances](#28-le-jeu-entre-deux-séances)
 
 ---
 
@@ -1063,6 +1064,21 @@ Toutes les actions sont notées dans le journal de combat, avec la mention « (p
 Quand le joueur se reconnecte à la table, un bandeau propose **Rendre la main** : le pilote se coupe et le joueur reçoit sur son téléphone un résumé de ce que son personnage a fait pendant son absence.
 
 > ℹ️ La portée des armes à distance compte 1 case pour 2 mètres, et le mouvement (M) de la fiche donne le nombre de cases parcourues en un tour.
+
+---
+
+## 28. Le Jeu Entre Deux Séances
+
+### 1. Côté joueur (appli Compagnon)
+1. Ouvrez l'onglet **📜 Journal** et descendez jusqu'à **🌙 Entre deux séances**.
+2. Choisissez le type d'action (🛒 achat, ⚗️ fabrication, 🏋️ entraînement, ✉️ lettre à un PNJ, 🔎 enquête, ✨ autre), décrivez-la et touchez **➕ Ajouter cette action**.
+3. Pas besoin d'être connecté : l'action reste sur le téléphone (*📴 À envoyer*) et part au MJ dès que vous rejoignez la table (*⏳ Chez le MJ*). La décision du MJ s'affiche ensuite (*✅ Validée* ou *❌ Refusée*), avec sa réponse.
+
+### 2. Côté MJ
+1. Quand un joueur rejoint la table avec des actions, une notification vous prévient.
+2. Ouvrez **👥 Joueurs › 🌙 Entre deux séances** (le nombre d'actions en attente est indiqué).
+3. Pour chaque action, écrivez si besoin une réponse (prix payé, résultat d'un jet, conséquence), puis **✅ Valider** ou **❌ Refuser**. La décision part aussitôt sur le téléphone du joueur ; s'il est déconnecté, il la recevra à sa prochaine connexion.
+4. **Effacer les actions traitées** fait le ménage une fois la séance préparée.
 
 ---
 
