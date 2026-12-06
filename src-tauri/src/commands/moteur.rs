@@ -282,6 +282,8 @@ mod tests {
     }
 
     #[cfg(windows)]
+    // Le défaut (sockets hérités par le processus enfant) n'existe que sous Windows.
+    #[cfg(windows)]
     #[tokio::test]
     async fn un_programme_lance_ne_garde_pas_les_ports() {
         let essai = |proteger: bool| async move {
