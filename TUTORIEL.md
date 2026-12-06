@@ -31,6 +31,7 @@
 22. [Dérouleur de Scènes MJ, FX de Projectiles, Voix Divines & Log de Combat (v0.8.19)](#22-dérouleur-de-scènes-mj-fx-de-projectiles-voix-divines--log-de-combat-v0819)
 23. [Compagnon Mobile : Table trouvée par son Nom, Fiche Sauvegardée & Mises à jour (v0.8.20 – v0.8.21)](#23-compagnon-mobile--table-trouvée-par-son-nom-fiche-sauvegardée--mises-à-jour-v0820--v0821)
 24. [PV Max, Installation Voix IA, Ergonomie Joueurs Express & Tir Intelligent (v0.8.24)](#24-modification-directe-des-pv-max--installation-automatique-des-voix-ia-v0824)
+25. [Profils MJ, Diffusion de la Table & Moteur IA Intégré](#25-profils-mj-diffusion-de-la-table--moteur-ia-intégré)
 
 ---
 
@@ -1004,6 +1005,32 @@ Si vous disposez d'une imprimante 3D (FDM ou Résine) :
   - **Pion orienté (avec angle de regard / FOV)** : Grimoire cherche automatiquement un ennemi dans le cône de vision du tireur. S'il en trouve un, il vise l'ennemi visible le plus proche dans son angle de vue. S'il n'y a aucun ennemi visible dans son champ de vision, le projectile est décoché droit devant lui dans l'axe de son regard.
   - **Pion non orienté (sans angle de regard défini)** : Le système calcule la distance euclidienne de tous les ennemis présents sur la carte et cible automatiquement l'ennemi le plus proche.
   - **Menu contextuel étendu** : Le clic droit permet également de choisir spécifiquement le type de tir (`🏹 Flèche`, `🔥 Boule de Feu`, `⚡ Éclair Foudroyant`, `🔮 Énergie Mystique`) avec la même intelligence de visée automatique.
+
+## 25. Profils MJ, Diffusion de la Table & Moteur IA Intégré
+
+### 1. Les Profils MJ
+- **Au démarrage**, Grimoire affiche l'écran *« Qui mène la partie ? »*. Choisissez votre profil puis cliquez sur **Ouvrir le profil**.
+- **Plusieurs MJ sur le même PC** : cliquez sur **Créer un nouveau profil**, donnez-lui un nom et, si vous le souhaitez, un mot de passe (à saisir deux fois). Chaque profil a ses propres campagnes, réglages, playlists, voix et état de la table.
+- **Le profil « MJ principal »** reprend toutes les données que vous aviez avant cette version : rien n'est perdu.
+- **Protéger ou verrouiller** : dans la barre latérale, dépliez **Profil MJ**. Vous pouvez y définir un mot de passe (*Protéger ce profil*) ou cliquer sur **Verrouiller ou changer de profil** pour revenir à l'écran d'accueil.
+- ⚠️ Le mot de passe empêche d'ouvrir le profil dans Grimoire, mais les notes de vos campagnes restent des fichiers lisibles sur le disque.
+
+### 2. Diffuser la Table sur une TV ou une Tablette
+1. Dans la barre d'outils de la table, ouvrez **🖥️ Multi-Écran (Vue Joueurs / TV)…** et repérez la section **Diffuser sur le réseau local**.
+2. Choisissez l'écran, puis cliquez sur **Ouvrir la Vue Joueurs pour diffuser**.
+3. Cliquez sur **Diffuser l'image et le son**. Dans la fenêtre de partage, sélectionnez uniquement la fenêtre Vue Joueurs et activez le partage du son.
+4. Grimoire affiche un **lien** et un **QR code**. Ouvrez-les sur une TV connectée, une tablette ou un autre PC du même Wi-Fi, puis cliquez sur **Rejoindre le direct**. Les écrans connectés apparaissent dans la liste *Écrans réseau*.
+5. **Chromecast / Google TV** : cliquez sur **Rechercher sur le réseau**, choisissez votre téléviseur, puis **Ouvrir le direct dans Chrome** et confirmez la TV dans le menu *Caster* de Chrome. Les appareils AirPlay sont détectés et affichés.
+6. Cliquez sur **Arrêter la diffusion** à la fin de la séance.
+
+- Les voix des PNJ, la musique et les bruitages de la Vue Joueurs passent dans le direct.
+- Au premier lancement, Windows peut demander d'autoriser Grimoire dans le pare-feu : acceptez pour les **réseaux privés**, sinon les autres appareils ne pourront pas se connecter.
+
+### 3. Le Moteur IA Intégré
+- **Sous Windows**, Grimoire embarque son propre moteur d'IA (llama.cpp) : il n'est plus nécessaire d'installer Ollama.
+- À l'ouverture de l'assistant IA, choisissez un modèle selon votre PC : **Qwen 3 (4B)** léger et rapide (~2,5 Go), **Qwen 3 (8B)** plus précis (carte graphique de 8 Go conseillée), **Qwen 3 (14B)** le plus riche (12 Go conseillés).
+- Si Ollama est déjà installé, ses modèles sont repris automatiquement et Grimoire s'en sert en secours.
+- La transcription du micro de table est aussi **deux fois plus rapide**.
 
 ---
 

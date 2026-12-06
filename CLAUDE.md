@@ -31,7 +31,9 @@ Grimoire is a TTRPG toolkit combining a Markdown wiki, a Virtual TableTop (VTT),
 ### Key Technical Details
 - **Rendering**: The VTT relies on PixiJS for GPU-accelerated rendering of tiles, tokens, and lighting (LOS).
 - **Data**: Uses SQLite with FTS5 for the notebook's full-text search capabilities.
-- **AI**: Integrates with local Ollama instances for text generation.
+- **AI**: Embedded llama.cpp engine (`src-tauri/src/commands/moteur.rs`, binary fetched by `npm run fetch:llama`), with local Ollama as fallback (`ai.rs`).
+- **GM profiles**: `src/lib/profils/` scopes localStorage keys per GM profile (`cleProfilMj`); the "principal" profile keeps the legacy keys. `AccueilMj.svelte` is the profile picker shown before `App`.
+- **Table streaming**: `diffusion.rs` + `src/lib/stores/diffusion.svelte.ts` stream the Player View over WebRTC on the LAN, with Google Cast / AirPlay discovery (mDNS).
 - **Mobile**: The Rust backend serves a mobile-optimized web app to players via QR code.
 
 ## 📦 Releases & Distribution (Windows SmartScreen / Chrome)

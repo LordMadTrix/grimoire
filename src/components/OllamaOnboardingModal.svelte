@@ -28,7 +28,7 @@
   const embeddedOptions = [
     { id: 'Qwen3-4B-Instruct-2507-Q4_K_M', name: 'Qwen 3 (4B)', desc: 'Léger et rapide. Pour corriger, décrire et créer des PNJ.', size: '~2,5 Go' },
     { id: 'Qwen3-8B-Q4_K_M', name: 'Qwen 3 (8B)', desc: 'Plus précis. Carte graphique de 8 Go conseillée.', size: '~5 Go' },
-    { id: 'Qwen3-14B-Q4_K_M', name: 'Qwen 3 (14B)', desc: 'Le plus adapté au mode MJ IA. Carte graphique de 12 Go conseillée.', size: '~9 Go' }
+    { id: 'Qwen3-14B-Q4_K_M', name: 'Qwen 3 (14B)', desc: 'Le plus riche pour la narration. Carte graphique de 12 Go conseillée.', size: '~9 Go' }
   ];
   const ollamaOptions = [
     { id: 'gemma2:2b', name: 'Gemma 2 (2B)', desc: 'Recommandé. Excellent en français, très précis et léger (1.4 Go).', size: '~1.4 Go' },
