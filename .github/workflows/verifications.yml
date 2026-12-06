@@ -1,0 +1,56 @@
+name: Vérifications
+
+# Sur chaque pull request et sur main : types et Svelte, tests du moteur,
+# build du frontend, compilation et tests Rust. Une PR rouge ne doit pas être fusionnée.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: verifications-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (types, tests, build)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Dépendances
+        run: npm ci && npm ci --prefix map-editor
+      - name: Types et Svelte
+        run: npm run check
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  rust:
+    name: Rust (compilation et tests)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Bibliothèques système
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      # Tauri intègre le frontend compilé à la compilation Rust.
+      - name: Frontend compilé
+        run: npm ci && npm ci --prefix map-editor && npm run build
+      - name: Tests Rust
+        working-directory: src-tauri
+        run: cargo test --lib

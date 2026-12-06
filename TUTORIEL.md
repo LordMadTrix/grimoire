@@ -33,6 +33,7 @@
 24. [PV Max, Installation Voix IA, Ergonomie Joueurs Express & Tir Intelligent (v0.8.24)](#24-modification-directe-des-pv-max--installation-automatique-des-voix-ia-v0824)
 25. [Profils MJ, Diffusion de la Table & Moteur IA Intégré (v0.8.25)](#25-profils-mj-diffusion-de-la-table--moteur-ia-intégré-v0825)
 26. [Pilote Automatique pour les Joueurs Absents (v0.8.26)](#26-pilote-automatique-pour-les-joueurs-absents-v0826)
+27. [Clore la Séance : Chronique & Précédemment](#27-clore-la-séance--chronique--précédemment)
 28. [Le Jeu Entre Deux Séances](#28-le-jeu-entre-deux-séances)
 
 ---
@@ -1064,6 +1065,20 @@ Toutes les actions sont notées dans le journal de combat, avec la mention « (p
 Quand le joueur se reconnecte à la table, un bandeau propose **Rendre la main** : le pilote se coupe et le joueur reçoit sur son téléphone un résumé de ce que son personnage a fait pendant son absence.
 
 > ℹ️ La portée des armes à distance compte 1 case pour 2 mètres, et le mouvement (M) de la fiche donne le nombre de cases parcourues en un tour.
+
+---
+
+## 27. Clore la Séance : Chronique & Précédemment
+
+### 1. En fin de partie
+1. Ouvrez le menu **🧙‍♂️ MJ** de la table et choisissez **📜 Clore la séance…**
+2. Si vous le souhaitez, notez ce qu'il faut retenir : moments forts, décisions, PNJ marquants. Vous pouvez aussi coller la transcription du micro de table (*💾 Export Session*). Vos notes font foi si elles contredisent autre chose.
+3. Cliquez sur **✍️ Écrire la chronique**. Grimoire rassemble le journal de combat, les quêtes (sauf les secrètes et les rumeurs), la chronologie, les actions des personnages en pilote auto et les notes envoyées par les joueurs, puis l'IA locale écrit un récit de 250 à 450 mots.
+4. Relisez et corrigez le texte. Le détail **« Ce que Grimoire a noté »** montre les faits utilisés.
+5. Cliquez sur **📱 Enregistrer et envoyer aux joueurs** : la chronique est rangée dans `Chroniques/Chronique_AAAA-MM-JJ.md` et apparaît dans l'onglet *Reçus* de l'appli des joueurs. **💾 Enregistrer seulement** la garde pour vous.
+
+### 2. Au début de la séance suivante
+Dans le **Studio Cinéma d'Introduction**, cliquez sur **📜 Précédemment** à côté de l'accroche : l'IA résume la dernière chronique en 3 ou 4 phrases. Lancez la **🗣️ Voix-Off IA** pour la faire lire pendant le générique.
 
 ---
 

@@ -269,6 +269,16 @@ Pour installer votre table de jeu physique augmentée en 4 étapes simples :
 
 ---
 
+## 🌟 Prochaine version — Chronique de Séance & Précédemment
+
+- **📜 Clore la séance** (menu *🧙‍♂️ MJ*) : Grimoire rassemble ce qu'il a noté pendant la partie (combats, quêtes, chronologie, actions du pilote auto, notes des joueurs) et l'IA locale en écrit la chronique. Ajoutez vos propres notes ou collez la transcription du micro : elles font foi.
+  - Vous relisez et corrigez la chronique, puis elle est rangée dans le dossier `Chroniques/` de la campagne et envoyée dans l'onglet *Reçus* de l'appli des joueurs.
+  - Les quêtes secrètes et les rumeurs ne sont jamais utilisées.
+- **📜 Précédemment…** (Studio Cinéma d'Introduction) : un clic résume la dernière chronique en 3 ou 4 phrases, prêtes à être lues par la voix-off au début de la séance suivante.
+- **Correctif** : la « Chronique de session » du journal des quêtes et les textes de l'Assistant Narratif arrivent enfin sur les téléphones (mauvais nom d'événement).
+
+---
+
 ## 🌟 Prochaine version — Le Jeu Entre Deux Séances
 
 - **🌙 Entre deux séances** : dans l'onglet *📜 Journal* de l'appli Compagnon, chaque joueur déclare ce que fait son personnage avant la prochaine partie (achat, artisanat, entraînement, lettre à un PNJ, enquête…). Ça marche hors connexion : les actions partent au MJ dès que le téléphone rejoint la table.
