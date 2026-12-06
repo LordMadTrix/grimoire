@@ -68,6 +68,8 @@ export interface SituationPilote {
   murs: WallDef[];
   tailleCase: number;
   posture: Posture;
+  /** Allié à protéger, tiré de la consigne du joueur (voir `allieAProteger`). */
+  protegeId?: string;
 }
 
 const MOUVEMENT_PAR_DEFAUT = 4;
@@ -253,11 +255,26 @@ function ratioPv(p: PionPilotable, fiche?: FicheLue): number | undefined {
 
 // ── Décision ────────────────────────────────────────────────────────────────
 
+const sansAccents = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const VERBES_PROTECTION = /prot[eè]g|d[eé]fend|couvr|garde|reste (pr[eè]s|avec|a cote)|accompagn|veill/i;
+
+/**
+ * Allié nommé dans une consigne de protection (« protège Elanor », « reste près de Gareth »).
+ * On compare les mots de 3 lettres ou plus du nom de chaque allié à la consigne.
+ */
+export function allieAProteger<T extends PionPilotable>(consigne: string | undefined, allies: T[]): T | undefined {
+  if (!consigne || !VERBES_PROTECTION.test(sansAccents(consigne))) return undefined;
+  const texte = sansAccents(consigne);
+  const mots = new Set(texte.split(/[^a-z0-9]+/));
+  return allies.find(a => sansAccents(a.name).split(/[^a-z0-9]+/).some(mot => mot.length >= 3 && mots.has(mot)));
+}
+
 export function proposerAction(s: SituationPilote): Proposition {
   const { pion, fiche, tailleCase, posture } = s;
   const vivant = (p: PionPilotable) => (p.hp ?? 1) > 0;
   const ennemis = s.pions.filter(p => p.id !== pion.id && !!p.isEnemy !== !!pion.isEnemy && vivant(p) && p.visible !== false);
   const allies = s.pions.filter(p => p.id !== pion.id && !!p.isEnemy === !!pion.isEnemy && vivant(p));
+  const protege = s.protegeId ? allies.find(a => a.id === s.protegeId) : undefined;
 
   if (ennemis.length === 0) {
     return { action: 'attendre', raison: 'Aucun ennemi visible : le personnage reste avec le groupe.' };
@@ -272,7 +289,7 @@ export function proposerAction(s: SituationPilote): Proposition {
     const blesse = allies
       .map(a => ({ a, r: ratioPv(a) }))
       .filter((x): x is { a: PionPilotable; r: number } => x.r !== undefined && x.r < 0.5)
-      .sort((x, y) => x.r - y.r)
+      .sort((x, y) => (x.a === protege ? -1 : y.a === protege ? 1 : x.r - y.r))
       .find(x => ecartCases(pion, x.a, tailleCase) <= fiche.mouvement);
     if (blesse) {
       const destination = auContact(pion, blesse.a, tailleCase)
@@ -300,13 +317,23 @@ export function proposerAction(s: SituationPilote): Proposition {
 
   // 3. Un ennemi au contact : attaque avec la meilleure arme de contact.
   if (auxPrises.length > 0) {
-    const cible = [...auxPrises].sort((a, b) => (ratioPv(a) ?? 1) - (ratioPv(b) ?? 1))[0];
+    // Consigne de protection : d'abord l'ennemi qui menace l'allié protégé.
+    const menacePourProtege = (e: PionPilotable) => (protege && auContact(e, protege, tailleCase) ? 0 : 1);
+    const cible = [...auxPrises].sort((a, b) => menacePourProtege(a) - menacePourProtege(b) || (ratioPv(a) ?? 1) - (ratioPv(b) ?? 1))[0];
     const arme = meilleure(fiche.armesContact);
     return {
       action: 'attaque_contact', cibleId: cible.id, arme: arme?.nom ?? 'mains nues',
       seuil: fiche.cc ? fiche.cc + (arme?.bonus ?? 0) : undefined,
-      raison: `${cible.name} au contact : attaque ${arme ? `à ${arme.nom}` : 'à mains nues'}.`,
+      raison: `${cible.name} au contact${protege && menacePourProtege(cible) === 0 ? `, il menace ${protege.name}` : ''} : attaque ${arme ? `à ${arme.nom}` : 'à mains nues'}.`,
     };
+  }
+
+  // 3 bis. Consigne de protection : rester au contact de l'allié protégé.
+  if (protege && !auContact(pion, protege, tailleCase)) {
+    const destination = avancer(pion, pres(protege, pion, (tailleEnCases(pion, tailleCase) + tailleEnCases(protege, tailleCase)) / 2, tailleCase), fiche.mouvement, s);
+    if (destination.x !== pion.x || destination.y !== pion.y) {
+      return { action: 'rapprochement', cibleId: protege.id, destination, raison: `Consigne du joueur : rester près de ${protege.name}.` };
+    }
   }
 
   // 4. Une arme à distance et une cible visible à portée : tir (sauf posture agressive avec arme de contact).

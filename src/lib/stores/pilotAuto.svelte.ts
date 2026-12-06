@@ -81,13 +81,23 @@ function marquerPion(nom: string, actif: boolean): void {
   emitToPlayerView('update_tokens', vttStore.tokens);
 }
 
+/** Consignes laissées par le joueur dans sa fiche (appli Compagnon, onglet Groupe). */
+export function consignesDuJoueur(personnage: unknown): { posture?: Posture; consigne?: string } {
+  const p = (personnage as any)?.pilote;
+  if (!p || typeof p !== 'object') return {};
+  const posture = POSTURES.some(x => x.id === p.posture) ? (p.posture as Posture) : undefined;
+  const consigne = typeof p.consigne === 'string' && p.consigne.trim() ? p.consigne.trim().slice(0, 200) : undefined;
+  return { posture, consigne };
+}
+
 export function activerPilote(nom: string, personnage: unknown): void {
   chargerPilotes();
   const existant = pilotAuto.pilotes[cle(nom)];
   pilotAuto.pilotes[cle(nom)] = {
     nom,
     actif: true,
-    posture: existant?.posture ?? 'equilibre',
+    // La posture choisie par le joueur l'emporte ; le MJ peut toujours la changer ensuite.
+    posture: consignesDuJoueur(personnage).posture ?? existant?.posture ?? 'equilibre',
     personnage: personnage ?? existant?.personnage ?? null,
     suitPionId: existant?.suitPionId,
     journal: existant?.actif ? existant.journal : [],
