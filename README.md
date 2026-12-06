@@ -269,6 +269,24 @@ Pour installer votre table de jeu physique augmentée en 4 étapes simples :
 
 ---
 
+## 🌟 Prochaine version — Chronique de Séance & Précédemment
+
+- **📜 Clore la séance** (menu *🧙‍♂️ MJ*) : Grimoire rassemble ce qu'il a noté pendant la partie (combats, quêtes, chronologie, actions du pilote auto, notes des joueurs) et l'IA locale en écrit la chronique. Ajoutez vos propres notes ou collez la transcription du micro : elles font foi.
+  - Vous relisez et corrigez la chronique, puis elle est rangée dans le dossier `Chroniques/` de la campagne et envoyée dans l'onglet *Reçus* de l'appli des joueurs.
+  - Les quêtes secrètes et les rumeurs ne sont jamais utilisées.
+- **📜 Précédemment…** (Studio Cinéma d'Introduction) : un clic résume la dernière chronique en 3 ou 4 phrases, prêtes à être lues par la voix-off au début de la séance suivante.
+- **Correctif** : la « Chronique de session » du journal des quêtes et les textes de l'Assistant Narratif arrivent enfin sur les téléphones (mauvais nom d'événement).
+
+---
+
+## 🌟 Prochaine version — Le Jeu Entre Deux Séances
+
+- **🌙 Entre deux séances** : dans l'onglet *📜 Journal* de l'appli Compagnon, chaque joueur déclare ce que fait son personnage avant la prochaine partie (achat, artisanat, entraînement, lettre à un PNJ, enquête…). Ça marche hors connexion : les actions partent au MJ dès que le téléphone rejoint la table.
+- Le MJ les retrouve dans *👥 Joueurs › 🌙 Entre deux séances*, les **valide** ou les **refuse** avec un mot (prix, résultat, conséquence), et la décision s'affiche sur le téléphone du joueur.
+- Les actions sont enregistrées dans la campagne (`.grimoire/entre-seances.json`).
+
+---
+
 ## 🌟 Prochaine version — Consignes du Joueur pour le Pilote Auto
 
 - **🤖 Si je manque une séance** (appli Compagnon, onglet *👥 Groupe*) : le joueur choisit à l'avance la posture de son personnage (prudent, équilibré, agressif, soutien) et laisse une consigne au MJ (« protège Elanor, ne gaspille pas les flèches »). Elles sont rangées dans sa fiche, donc connues du MJ même quand il est absent.
