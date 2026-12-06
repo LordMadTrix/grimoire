@@ -114,7 +114,8 @@
   .cs-ok { color: #86efac; }
   .cs-label { font-size: 12px; font-weight: 700; color: var(--text, #e2e8f0); }
   .cs-zone {
-    width: 100%; resize: vertical; font: 13px/1.5 inherit; padding: 8px 10px; border-radius: 8px;
+    box-sizing: border-box;
+    width: 100%; resize: vertical; font-family: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; border-radius: 8px;
     background: var(--bg-tertiary, #0d1117); color: var(--text, #e2e8f0); border: 1px solid var(--border, #2d3748);
   }
   .cs-chronique { font-family: Georgia, serif; font-size: 14px; }
