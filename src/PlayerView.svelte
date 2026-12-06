@@ -547,6 +547,9 @@
             {#if t.concentrating}
               <span class="party-conc" title="Concentration">🔮</span>
             {/if}
+            {#if t.autopilot}
+              <span class="party-conc" title="Joueur absent : personnage en pilote auto">🤖</span>
+            {/if}
           </div>
         {/each}
       </div>

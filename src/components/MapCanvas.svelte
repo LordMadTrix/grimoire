@@ -2176,6 +2176,21 @@
         container.removeChild(condText); condText.destroy(); delete (container as any).__condText;
       }
 
+      // Pilote auto : le personnage d'un joueur absent est joué par Grimoire
+      let pilotBadge = (container as any).__pilotBadge as PIXI.Text | undefined;
+      if (token.autopilot) {
+        if (!pilotBadge) {
+          pilotBadge = new PIXI.Text({ text: '🤖', style: { fontSize: Math.max(18, r * 0.6) } });
+          pilotBadge.anchor.set(0.5);
+          container.addChild(pilotBadge);
+          (container as any).__pilotBadge = pilotBadge;
+        }
+        pilotBadge.x = r * 0.75;
+        pilotBadge.y = -r * 0.75;
+      } else if (pilotBadge) {
+        container.removeChild(pilotBadge); pilotBadge.destroy(); delete (container as any).__pilotBadge;
+      }
+
       if (token.id !== draggedTokenId && !dragOffsets.has(token.id)) {
         if ((container as any).__targetX === undefined) {
           container.x = token.x;

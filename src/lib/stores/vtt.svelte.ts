@@ -82,6 +82,8 @@ export type Token = {
   isShaped?: boolean;
   physicalMarkerId?: number | null;
   physicalRotation?: number;
+  /** Personnage d'un joueur absent joué par le pilote auto. */
+  autopilot?: boolean;
 };
 
 export type LightSource = {

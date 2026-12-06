@@ -35,6 +35,7 @@ Gratuit, open source, sans compte, pour Windows, Linux et macOS.
 - 🎙️ **Studio de Narration & Voix IA HD** : 13 voix neuronales, casting multi-acteurs (pitch/tempo), effets acoustiques DSP (Caverne, Cathédrale, Télépathie)
 - 🎬 **Studio Cinéma d'Introduction** (défilement 3D Star Wars, météo cinématique, voix-off IA avec ducking, casting des héros, playlists)
 - 🤖 **IA locale intégrée** : moteur embarqué (llama.cpp) ou Ollama, 100 % privée et hors-ligne, réparties de PNJ instantanées
+- 🤖 **Pilote auto** : le personnage d'un joueur absent suit le groupe et propose ses actions en combat, validées par le MJ
 - 🔐 **Profils MJ** : plusieurs MJ sur le même PC, chacun ses campagnes et réglages, avec mot de passe facultatif
 - 📺 **Diffusion de la table sur le réseau** : la Vue Joueurs (image + son) sur une TV, une tablette ou un Chromecast, par simple lien ou QR code
 - 📱 **Joueurs sur smartphone** : un simple QR code, fiches synchronisées, dés, D-Pad VTT et murmures secrets IA
@@ -265,6 +266,21 @@ Pour installer votre table de jeu physique augmentée en 4 étapes simples :
 4. **Étape 4 : Associer vos figurines et jouer !** :
    - Sur la carte du Grimoire, ouvrez les paramètres du pion et renseignez son `Marqueur physique 3D (ArUco ID)`.
    - Déplacez votre figurine sur la table : le pion virtuel et la lumière dynamique s'animent en direct !
+
+---
+
+## 🌟 Nouveautés v0.8.26 — Pilote Automatique pour les Joueurs Absents
+
+- **🤖 Un joueur manque la séance ? Son personnage continue avec le groupe.**
+  - Dans **Joueurs Express**, le bouton 🤖 confie le personnage au pilote auto. Une icône 🤖 apparaît sur son pion, côté MJ et sur la Vue Joueurs.
+  - Choisissez sa **posture** : *Prudent* (reste derrière et se replie tôt), *Équilibré*, *Agressif* (va au contact) ou *Soutien* (soigne les alliés blessés).
+  - **Hors combat**, il suit le pion de votre choix, sans traverser les murs. Déplacez-le à la main et il arrête de suivre.
+- **En combat, le MJ garde la main.** À son tour, une carte propose une action tirée de sa fiche, avec la raison du choix (« Gobelin 1 au contact : attaque à l'épée ») :
+  - **Appliquer** déplace le pion, anime le tir ou l'attaque et fait le jet d100 (CC ou CT). Les dégâts restent appliqués par le MJ.
+  - **Autre action** propose les choix des autres postures ; **Passer le tour** passe au combattant suivant.
+  - **🗣️** fait dire au personnage une courte réplique dans son ton, par l'IA locale.
+- **Au retour du joueur**, Grimoire le signale : *Rendre la main* coupe le pilote et envoie sur son téléphone le résumé de ce que son personnage a fait.
+- Le pilote ne prend aucune décision d'histoire : il ne négocie pas, n'ouvre rien et ne dépense rien.
 
 ---
 

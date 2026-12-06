@@ -1,7 +1,7 @@
-# 📖 Le Grand Grimoire — Guide Encyclopédique de A à Z (v0.8.25)
+# 📖 Le Grand Grimoire — Guide Encyclopédique de A à Z (v0.8.26)
 
 > **L'Outil Ultime pour Maîtres du Jeu TTRPG**  
-> *Profils MJ & Diffusion de la Table sur TV / Chromecast · Moteur IA Intégré · Compagnon : Table du MJ trouvée par son Nom & Fiche conservée dans le Téléphone · Mises à jour de l'APK · Dérouleur de Scènes MJ (Scene Runner) · FX de Projectiles & Bruits de Pas VTT · Voix Divines & Démoniaques DSP · Log de Combat Chronologique & Résumé de Bataille IA Ollama · Auto-Scan Wi-Fi Mobile & Mode HUD de Table · Studio de Narration & Voix IA HD Multi-Acteurs (13 voix Edge-TTS) · Bulles de Dialogue & Halos Vocaux VTT synchronisés · Annonceur de Combat Épique · Murmures Secrets IA sur Smartphone · Répartie d'Improvisation PNJ · Balises SFX Synchronisées `[sfx: ...]` · Compagnon Joueur Autonome Offline-First (Android APK & Apple iPhone/iPad PWA) · Table Virtuelle PixiJS v8 · IA Locale Ollama*
+> *Pilote Auto pour les Joueurs Absents · Profils MJ & Diffusion de la Table sur TV / Chromecast · Moteur IA Intégré · Compagnon : Table du MJ trouvée par son Nom & Fiche conservée dans le Téléphone · Mises à jour de l'APK · Dérouleur de Scènes MJ (Scene Runner) · FX de Projectiles & Bruits de Pas VTT · Voix Divines & Démoniaques DSP · Log de Combat Chronologique & Résumé de Bataille IA Ollama · Auto-Scan Wi-Fi Mobile & Mode HUD de Table · Studio de Narration & Voix IA HD Multi-Acteurs (13 voix Edge-TTS) · Bulles de Dialogue & Halos Vocaux VTT synchronisés · Annonceur de Combat Épique · Murmures Secrets IA sur Smartphone · Répartie d'Improvisation PNJ · Balises SFX Synchronisées `[sfx: ...]` · Compagnon Joueur Autonome Offline-First (Android APK & Apple iPhone/iPad PWA) · Table Virtuelle PixiJS v8 · IA Locale Ollama*
 
 ---
 
@@ -32,6 +32,7 @@
 23. [Compagnon Mobile : Table trouvée par son Nom, Fiche Sauvegardée & Mises à jour (v0.8.20 – v0.8.21)](#23-compagnon-mobile--table-trouvée-par-son-nom-fiche-sauvegardée--mises-à-jour-v0820--v0821)
 24. [PV Max, Installation Voix IA, Ergonomie Joueurs Express & Tir Intelligent (v0.8.24)](#24-modification-directe-des-pv-max--installation-automatique-des-voix-ia-v0824)
 25. [Profils MJ, Diffusion de la Table & Moteur IA Intégré (v0.8.25)](#25-profils-mj-diffusion-de-la-table--moteur-ia-intégré-v0825)
+26. [Pilote Automatique pour les Joueurs Absents (v0.8.26)](#26-pilote-automatique-pour-les-joueurs-absents-v0826)
 
 ---
 
@@ -1031,6 +1032,37 @@ Si vous disposez d'une imprimante 3D (FDM ou Résine) :
 - À l'ouverture de l'assistant IA, choisissez un modèle selon votre PC : **Qwen 3 (4B)** léger et rapide (~2,5 Go), **Qwen 3 (8B)** plus précis (carte graphique de 8 Go conseillée), **Qwen 3 (14B)** le plus riche (12 Go conseillés).
 - Si Ollama est déjà installé, ses modèles sont repris automatiquement et Grimoire s'en sert en secours.
 - La transcription du micro de table est aussi **deux fois plus rapide**.
+
+---
+
+## 26. Pilote Automatique pour les Joueurs Absents (v0.8.26)
+
+Quand un joueur ne peut pas venir, son personnage n'a plus besoin de « disparaître » de l'histoire : Grimoire le fait suivre le groupe et propose ses actions en combat. Le MJ valide chaque action.
+
+### 1. Confier un personnage au pilote auto
+1. Ouvrez **Joueurs Express** et cliquez sur **🤖** sur la carte du joueur absent. Son pion prend une icône 🤖.
+2. Dans la ligne bleue qui apparaît, choisissez sa **posture** :
+   - **Prudent** : reste derrière le groupe et se replie dès 40 % de PV.
+   - **Équilibré** : tire s'il a une arme à distance et une cible visible, sinon va au contact.
+   - **Agressif** : va au contact et ne se replie qu'à 15 % de PV.
+   - **Soutien** : soigne en priorité un allié sous 50 % de PV (si sa fiche a une compétence de soin).
+3. Choisissez **« Suit … »** pour qu'il reste derrière un autre pion hors combat. Il contourne les autres pions et ne traverse pas les murs. Si vous le déplacez à la main, il arrête de suivre.
+
+Au lancement d'un combat, Grimoire signale les joueurs hors-ligne dont le pion est sur la carte.
+
+### 2. En combat
+À chaque tour du personnage, une carte s'ouvre en bas à droite avec une action et sa raison :
+- **Appliquer** : le pion se déplace si besoin, le tir ou l'attaque est animé, et Grimoire fait le jet d100 contre sa CC ou sa CT (avec les DR). Si le jet réussit, **💥 Dégâts** ouvre le calculateur ; c'est vous qui appliquez les dégâts.
+- **Autre action** : les propositions des autres postures, ou **Attendre**.
+- **Passer le tour**, ou **Tour suivant** après avoir appliqué.
+- **🗣️** : une réplique courte dans le ton du personnage, dite par l'IA locale et la voix neuronale.
+
+Toutes les actions sont notées dans le journal de combat, avec la mention « (pilote auto) ».
+
+### 3. Le retour du joueur
+Quand le joueur se reconnecte à la table, un bandeau propose **Rendre la main** : le pilote se coupe et le joueur reçoit sur son téléphone un résumé de ce que son personnage a fait pendant son absence.
+
+> ℹ️ La portée des armes à distance compte 1 case pour 2 mètres, et le mouvement (M) de la fiche donne le nombre de cases parcourues en un tour.
 
 ---
 

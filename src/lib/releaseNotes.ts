@@ -37,6 +37,32 @@ const COMPANION_WARNING =
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.8.26',
+    title: 'Pilote auto pour les joueurs absents',
+    items: [
+      {
+        icon: '🤖',
+        title: 'Le personnage continue sans son joueur',
+        text: 'Dans Joueurs Express, le bouton 🤖 confie le personnage d’un absent au pilote auto. Choisissez sa posture : prudent, équilibré, agressif ou soutien.',
+      },
+      {
+        icon: '⚔️',
+        title: 'Vous validez chaque action',
+        text: 'À son tour de combat, Grimoire propose une action tirée de sa fiche et fait le jet. Appliquez-la, choisissez-en une autre ou passez le tour.',
+      },
+      {
+        icon: '👣',
+        title: 'Il suit le groupe',
+        text: 'Hors combat, il reste derrière le pion de votre choix, sans traverser les murs.',
+      },
+      {
+        icon: '📱',
+        title: 'Un résumé au retour',
+        text: 'Quand le joueur revient, rendez-lui la main : il reçoit sur son téléphone ce que son personnage a fait.',
+      },
+    ],
+  },
+  {
     version: '0.8.25',
     title: 'Profils MJ et diffusion de la table',
     items: [

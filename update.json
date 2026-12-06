@@ -1,6 +1,6 @@
 {
-  "version": "0.8.25",
-  "changelog": "Version 0.8.25 : profils MJ séparés avec mot de passe facultatif, diffusion de la Vue Joueurs (image et son) sur une TV, une tablette ou un Chromecast par lien ou QR code, moteur IA intégré sous Windows (plus besoin d'installer Ollama) et transcription du micro de table deux fois plus rapide.",
-  "download_url": "https://github.com/LordMadTrix/grimoire/releases/tag/v0.8.25",
+  "version": "0.8.26",
+  "changelog": "Version 0.8.26 : pilote auto pour le personnage d'un joueur absent. Il suit le groupe hors combat, propose ses actions en combat (validées par le MJ, avec le jet de dé) et le joueur reçoit sur son téléphone le résumé de son absence à son retour.",
+  "download_url": "https://github.com/LordMadTrix/grimoire/releases/tag/v0.8.26",
   "release_date": "2026-12-06"
 }
