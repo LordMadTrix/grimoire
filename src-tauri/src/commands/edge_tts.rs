@@ -399,6 +399,7 @@ mod tests {
     use super::*;
 
     #[tokio::test]
+    #[ignore = "appelle le service Edge-TTS de Microsoft, qui refuse les serveurs d'intégration continue : cargo test -- --ignored"]
     async fn test_edge_tts() {
         let res = tts_synthesize_neural("Bonjour aventurier".to_string(), "fr-FR-HenriNeural".to_string(), None, None).await;
         println!("Test Edge TTS result: {:?}", res.as_ref().map(|v| v.len()));
