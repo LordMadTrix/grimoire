@@ -304,7 +304,7 @@ pub fn get_backlinks(db: &Connection, target_path: &str) -> Result<Vec<BacklinkR
 pub fn get_graph_data(db: &Connection) -> Result<GraphData, rusqlite::Error> {
     // Récupérer les nœuds
     let mut stmt = db.prepare("SELECT path, title, entity_type FROM entities")?;
-    let nodes = stmt.query_map([], |row| {
+    let nodes: Vec<GraphNode> = stmt.query_map([], |row| {
         Ok(GraphNode {
             id: row.get(0)?,
             title: row.get(1)?,
@@ -318,7 +318,7 @@ pub fn get_graph_data(db: &Connection) -> Result<GraphData, rusqlite::Error> {
     let mut stmt = db.prepare(
         "SELECT source_path, target_path, COALESCE(label,'') as label, COALESCE(rel_type,'') as rel_type FROM links"
     )?;
-    let links = stmt.query_map([], |row| {
+    let raw_links: Vec<GraphLink> = stmt.query_map([], |row| {
         Ok(GraphLink {
             source: row.get(0)?,
             target: row.get(1)?,
@@ -329,7 +329,105 @@ pub fn get_graph_data(db: &Connection) -> Result<GraphData, rusqlite::Error> {
     .filter_map(|r| r.ok())
     .collect();
 
+    let links = resolve_graph_links(&nodes, raw_links);
     Ok(GraphData { nodes, links })
+}
+
+/// Clé de comparaison d'un chemin de note : séparateurs '/', sans « .md », en minuscules.
+fn note_key(path: &str) -> String {
+    let normalized = path.trim().replace('\\', "/");
+    normalized.strip_suffix(".md").unwrap_or(&normalized).to_lowercase()
+}
+
+/// Les liens sont stockés tels qu'écrits (`[[Aldric]]`, `[[pnj/Aldric]]`…) alors que les nœuds
+/// portent le chemin du fichier (`notes\pnj\Aldric.md`) : on rattache chaque cible à son nœud,
+/// par chemin complet puis par nom de fichier (s'il est unique), comme les rétroliens.
+/// Les liens qui ne mènent à aucune note (`[[map:…]]`, note absente) sont écartés.
+fn resolve_graph_links(nodes: &[GraphNode], raw_links: Vec<GraphLink>) -> Vec<GraphLink> {
+    use std::collections::{HashMap, HashSet};
+
+    let mut by_path: HashMap<String, &str> = HashMap::new();
+    let mut by_name: HashMap<String, Option<&str>> = HashMap::new();
+    for node in nodes {
+        let key = note_key(&node.id);
+        let name = key.rsplit('/').next().unwrap_or(&key).to_string();
+        by_path.insert(key, &node.id);
+        by_name
+            .entry(name)
+            .and_modify(|found| *found = None) // homonymes : ambigu, on ne devine pas
+            .or_insert(Some(&node.id));
+    }
+    let resolve = |target: &str| -> Option<String> {
+        let key = note_key(target);
+        if let Some(id) = by_path.get(&key) {
+            return Some(id.to_string());
+        }
+        // Chemin partiel (`pnj/Aldric`) : correspondance sur la fin du chemin
+        if key.contains('/') {
+            let suffix = format!("/{key}");
+            let mut matches = by_path.iter().filter(|(k, _)| k.ends_with(&suffix));
+            if let (Some((_, id)), None) = (matches.next(), matches.next()) {
+                return Some(id.to_string());
+            }
+        }
+        let name = key.rsplit('/').next().unwrap_or(&key);
+        by_name.get(name).copied().flatten().map(str::to_string)
+    };
+
+    let mut seen = HashSet::new();
+    raw_links
+        .into_iter()
+        .filter_map(|link| {
+            let source = resolve(&link.source)?;
+            let target = resolve(&link.target)?;
+            if source == target || !seen.insert((source.clone(), target.clone())) {
+                return None;
+            }
+            Some(GraphLink { source, target, ..link })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod graph_tests {
+    use super::*;
+
+    fn node(id: &str) -> GraphNode {
+        GraphNode { id: id.into(), title: id.into(), group: "note".into() }
+    }
+    fn link(source: &str, target: &str) -> GraphLink {
+        GraphLink { source: source.into(), target: target.into(), label: String::new(), rel_type: String::new() }
+    }
+
+    #[test]
+    fn rattache_les_cibles_ecrites_aux_chemins_des_notes() {
+        let nodes = vec![
+            node("Bienvenue.md"),
+            node("notes\\pnj\\Aldric.md"),
+            node("notes/lieux/Le Sanctuaire Oublié.md"),
+            node("a/Gorm.md"),
+            node("b/Gorm.md"),
+        ];
+        let raw = vec![
+            link("Bienvenue.md", "Aldric"),
+            link("Bienvenue.md", "le sanctuaire oublié"),
+            link("notes\\pnj\\Aldric.md", "notes/lieux/Le Sanctuaire Oublié.md"),
+            link("Bienvenue.md", "aldric.md"),     // doublon de Aldric
+            link("Bienvenue.md", "map:sanctuaire"), // pas une note
+            link("Bienvenue.md", "Gorm"),           // homonymes : ambigu
+            link("Bienvenue.md", "b/Gorm"),         // chemin partiel : sans ambiguïté
+        ];
+        let got: Vec<(String, String)> = resolve_graph_links(&nodes, raw)
+            .into_iter()
+            .map(|l| (l.source, l.target))
+            .collect();
+        assert_eq!(got, vec![
+            ("Bienvenue.md".into(), "notes\\pnj\\Aldric.md".into()),
+            ("Bienvenue.md".into(), "notes/lieux/Le Sanctuaire Oublié.md".into()),
+            ("notes\\pnj\\Aldric.md".into(), "notes/lieux/Le Sanctuaire Oublié.md".into()),
+            ("Bienvenue.md".into(), "b/Gorm.md".into()),
+        ]);
+    }
 }
 
 // ── Types ────────────────────────────────────────────────────────
