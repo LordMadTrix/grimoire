@@ -71,6 +71,9 @@
   import TokenEditorModal from './TokenEditorModal.svelte';
   import CampaignBackupModal from './CampaignBackupModal.svelte';
   import PlaylistModal from './PlaylistModal.svelte';
+  import LanceurRapide from './LanceurRapide.svelte';
+  import { retenirDernier, type OutilLanceur } from '$lib/lanceur/focus';
+  import { stockageProfilMj } from '$lib/profils/profils';
 
   let { 
     onRoll,
@@ -317,7 +320,71 @@
     }
   }
 
+  // ── Lanceur rapide (Ctrl+Espace / Alt+clic droit) ──
+  let lanceur = $state<{ x: number; y: number } | null>(null);
+  let sourisX = 0, sourisY = 0;
+  const outilsLanceur: OutilLanceur[] = $derived([
+    { id: 'degats', icone: '💥', nom: 'Calculateur de dégâts', categorie: '⚔️ Combat', focusable: true, ouvert: showDamageCalc, ouvrir: () => showDamageCalc = true },
+    { id: 'logCombat', icone: '📜', nom: 'Log de combat', categorie: '⚔️ Combat', focusable: true, ouvert: showCombatLogPanel, ouvrir: () => showCombatLogPanel = true },
+    { id: 'durees', icone: '⏱️', nom: 'Suivi des durées', categorie: '⚔️ Combat', focusable: true, ouvert: showDurationTracker, ouvrir: () => showDurationTracker = true },
+    { id: 'ecranMj', icone: '🛡️', nom: 'Écran tactique', categorie: '⚔️ Combat', focusable: false, ouvrir: () => gmScreen?.toggle() },
+    { id: 'monstres', icone: '🐉', nom: 'Monstres', categorie: '⚔️ Combat', focusable: false, ouvrir: () => monsterLib?.toggle() },
+    { id: 'blessures', icone: '🩸', nom: 'Blessures critiques', categorie: '⚔️ Combat', focusable: false, ouvrir: () => critWounds?.toggle() },
+    { id: 'pnj', icone: '🧟', nom: 'PNJ rapide', categorie: '🎭 PNJ & Social', focusable: true, ouvert: showNpcModal, ouvrir: () => showNpcModal = true },
+    { id: 'relations', icone: '🕸️', nom: 'Carte des relations', categorie: '🎭 PNJ & Social', focusable: true, ouvert: showRelationMap, ouvrir: () => showRelationMap = true },
+    { id: 'murmures', icone: '🎭', nom: 'Système de murmures', categorie: '🎭 PNJ & Social', focusable: false, ouvrir: () => rumorMan?.toggle() },
+    { id: 'marchand', icone: '🛍️', nom: 'Marchand', categorie: '🎭 PNJ & Social', focusable: false, ouvrir: () => merchantGen?.toggle() },
+    { id: 'meteo', icone: '🌦️', nom: 'Météo', categorie: '🌍 Monde', focusable: true, ouvert: showWeatherPlanner, ouvrir: () => showWeatherPlanner = true },
+    { id: 'quetes', icone: '📜', nom: 'Journal de quêtes', categorie: '🌍 Monde', focusable: true, ouvert: showQuestJournal, ouvrir: () => showQuestJournal = true },
+    { id: 'notes', icone: '📝', nom: 'Notes partagées', categorie: '🌍 Monde', focusable: true, ouvert: showSharedNotes, ouvrir: () => showSharedNotes = true },
+    { id: 'rencontres', icone: '⚡', nom: 'Rencontres', categorie: '🎲 Générateurs', focusable: true, ouvert: showEncounterGen, ouvrir: () => showEncounterGen = true },
+    { id: 'salles', icone: '🏚️', nom: 'Salles', categorie: '🎲 Générateurs', focusable: true, ouvert: showRoomGen, ouvrir: () => showRoomGen = true },
+    { id: 'donjon', icone: '🏰', nom: 'Donjon procédural', categorie: '🎲 Générateurs', focusable: true, ouvert: showDungeonGenerator, ouvrir: () => showDungeonGenerator = true },
+    { id: 'butin', icone: '💰', nom: 'Butin rapide', categorie: '🎲 Générateurs', focusable: true, ouvert: showLootModal, ouvrir: () => showLootModal = true },
+    { id: 'ambiance', icone: '🌫️', nom: "Mixeur d'ambiance", categorie: '🔊 Audio', focusable: true, ouvert: showSoundscapeMixer, ouvrir: () => showSoundscapeMixer = true },
+    { id: 'sfx', icone: '🔊', nom: 'Soundboard SFX', categorie: '🔊 Audio', focusable: true, ouvert: showSfxSoundboard, ouvrir: () => showSfxSoundboard = true },
+    { id: 'soundboard', icone: '🎹', nom: 'SoundBoard', categorie: '🔊 Audio', focusable: false, ouvrir: () => soundBoard?.toggle() },
+    { id: 'ia', icone: '🤖', nom: 'Assistant IA', categorie: '🧰 Divers', focusable: true, ouvert: showNarrativeAssistant, ouvrir: () => showNarrativeAssistant = true },
+    { id: 'herboriste', icone: '🌿', nom: "Guide de l'Herboriste", categorie: '🧰 Divers', focusable: false, ouvrir: () => herboriste?.toggle() },
+  ]);
+
+  /** Ouvre exactement les outils du focus (ferme les autres outils "focusables"). */
+  function appliquerFocus(ids: string[]) {
+    const voulu = new Set(ids);
+    showDamageCalc = voulu.has('degats');
+    showCombatLogPanel = voulu.has('logCombat');
+    showDurationTracker = voulu.has('durees');
+    showNpcModal = voulu.has('pnj');
+    showRelationMap = voulu.has('relations');
+    showWeatherPlanner = voulu.has('meteo');
+    showQuestJournal = voulu.has('quetes');
+    showSharedNotes = voulu.has('notes');
+    showEncounterGen = voulu.has('rencontres');
+    showRoomGen = voulu.has('salles');
+    showDungeonGenerator = voulu.has('donjon');
+    showLootModal = voulu.has('butin');
+    showSoundscapeMixer = voulu.has('ambiance');
+    showSfxSoundboard = voulu.has('sfx');
+    showNarrativeAssistant = voulu.has('ia');
+  }
+
+  // Mémorise la config d'outils ouverts pour "Reprendre la dernière config".
+  $effect(() => {
+    const ouverts = outilsLanceur.filter(o => o.focusable && o.ouvert).map(o => o.id);
+    if (ouverts.length > 0) retenirDernier(stockageProfilMj, ouverts);
+  });
+
+  function ouvrirLanceur(x = sourisX, y = sourisY) {
+    activeMenu = null;
+    lanceur = { x, y };
+  }
+
   function handleKeydown(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && (e.code === 'Space' || e.key === ' ')) {
+      e.preventDefault();
+      lanceur ? (lanceur = null) : ouvrirLanceur();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
       if (vttStore.currentMap) { e.preventDefault(); undoMapAction(); }
     }
@@ -468,7 +535,9 @@
   }
 </script>
 
-<svelte:window onkeydown={handleKeydown} onclick={handleGlobalClick} />
+<svelte:window onkeydown={handleKeydown} onclick={handleGlobalClick}
+  onmousemove={(e) => { sourisX = e.clientX; sourisY = e.clientY; }}
+  oncontextmenu={(e) => { if (e.altKey) { e.preventDefault(); e.stopPropagation(); ouvrirLanceur(e.clientX, e.clientY); } }} />
 
 <div class="vtt-toolbar menubar-style" bind:this={toolbarEl}>
   <!-- Navigation Espaces de Travail (VTT, Notes, Graphe...) intégrée pour supprimer la double-barre -->
@@ -1094,6 +1163,7 @@
       <button class="menu-btn" onclick={(e) => { e.stopPropagation(); activeMenu = activeMenu === 'gm' ? null : 'gm'; }} title="Outils et générateurs du Maître du Jeu">🧙‍♂️ MJ</button>
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div class="dropdown-content" class:hidden={activeMenu !== 'gm'} onclick={(e) => e.stopPropagation()} role="menu" tabindex="-1">
+        <button class="dropdown-item" style="color: #e6b450; font-weight: bold;" onclick={(e) => { e.stopPropagation(); ouvrirLanceur(); }} title="Raccourcis : Ctrl+Espace ou Alt+clic droit">⚡ Lanceur rapide (Ctrl+Espace)</button>
         <button class="dropdown-item" onclick={() => { gmScreen?.toggle(); activeMenu = null; }}>🛡️ Écran Tactique (Dashboard)</button>
         <button class="dropdown-item" onclick={() => { critWounds?.toggle(); activeMenu = null; }}>🩸 Blessures Critiques</button>
         <button class="dropdown-item" onclick={() => { chaosMuts?.toggle(); activeMenu = null; }}>🌑 Mutations du Chaos</button>
@@ -1295,6 +1365,9 @@
 {#if showDungeonGenerator}<DungeonGenerator onclose={() => showDungeonGenerator = false} />{/if}
 {#if showQuestJournal}<QuestJournal onclose={() => showQuestJournal = false} />{/if}
 {#if showBackupModal}<CampaignBackupModal onclose={() => showBackupModal = false} />{/if}
+{#if lanceur}
+  <LanceurRapide x={lanceur.x} y={lanceur.y} outils={outilsLanceur} onappliquer={appliquerFocus} onclose={() => lanceur = null} />
+{/if}
 
 <!-- Panneau Relations PNJ -->
 {#if showRelationMap}
