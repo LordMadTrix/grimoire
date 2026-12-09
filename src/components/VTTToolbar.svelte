@@ -72,6 +72,8 @@
   import CampaignBackupModal from './CampaignBackupModal.svelte';
   import PlaylistModal from './PlaylistModal.svelte';
   import LanceurRapide from './LanceurRapide.svelte';
+  import GroupesSepares from './GroupesSepares.svelte';
+  import CarnetSeance from './CarnetSeance.svelte';
   import { retenirDernier, type OutilLanceur } from '$lib/lanceur/focus';
   import { stockageProfilMj } from '$lib/profils/profils';
 
@@ -245,6 +247,8 @@
   let showDurationTracker = $state(false);
   let showSharedNotes = $state(false);
   let showSfxSoundboard = $state(false);
+  let showGroupes = $state(false);
+  let showCarnet = $state(false);
   let showBackupModal = $state(false);
   let showToolsOverflow = $state(false);
   let toolbarEl: HTMLElement | undefined;
@@ -333,7 +337,7 @@
     { id: 'pnj', icone: '🧟', nom: 'PNJ rapide', categorie: '🎭 PNJ & Social', focusable: true, ouvert: showNpcModal, ouvrir: () => showNpcModal = true },
     { id: 'relations', icone: '🕸️', nom: 'Carte des relations', categorie: '🎭 PNJ & Social', focusable: true, ouvert: showRelationMap, ouvrir: () => showRelationMap = true },
     { id: 'murmures', icone: '🎭', nom: 'Système de murmures', categorie: '🎭 PNJ & Social', focusable: false, ouvrir: () => rumorMan?.toggle() },
-    { id: 'marchand', icone: '🛍️', nom: 'Marchand', categorie: '🎭 PNJ & Social', focusable: false, ouvrir: () => merchantGen?.toggle() },
+    { id: 'marchand', icone: '🛍️', nom: 'Boutique (marchand)', categorie: '🎭 PNJ & Social', focusable: false, ouvrir: () => merchantGen?.toggle() },
     { id: 'meteo', icone: '🌦️', nom: 'Météo', categorie: '🌍 Monde', focusable: true, ouvert: showWeatherPlanner, ouvrir: () => showWeatherPlanner = true },
     { id: 'quetes', icone: '📜', nom: 'Journal de quêtes', categorie: '🌍 Monde', focusable: true, ouvert: showQuestJournal, ouvrir: () => showQuestJournal = true },
     { id: 'notes', icone: '📝', nom: 'Notes partagées', categorie: '🌍 Monde', focusable: true, ouvert: showSharedNotes, ouvrir: () => showSharedNotes = true },
@@ -344,6 +348,8 @@
     { id: 'ambiance', icone: '🌫️', nom: "Mixeur d'ambiance", categorie: '🔊 Audio', focusable: true, ouvert: showSoundscapeMixer, ouvrir: () => showSoundscapeMixer = true },
     { id: 'sfx', icone: '🔊', nom: 'Soundboard SFX', categorie: '🔊 Audio', focusable: true, ouvert: showSfxSoundboard, ouvrir: () => showSfxSoundboard = true },
     { id: 'soundboard', icone: '🎹', nom: 'SoundBoard', categorie: '🔊 Audio', focusable: false, ouvrir: () => soundBoard?.toggle() },
+    { id: 'carnet', icone: '📔', nom: 'Carnet de séance', categorie: '📋 Séance', focusable: true, ouvert: showCarnet, ouvrir: () => showCarnet = true },
+    { id: 'groupes', icone: '✂️', nom: 'Séparer le groupe', categorie: '📋 Séance', focusable: true, ouvert: showGroupes, ouvrir: () => showGroupes = true },
     { id: 'ia', icone: '🤖', nom: 'Assistant IA', categorie: '🧰 Divers', focusable: true, ouvert: showNarrativeAssistant, ouvrir: () => showNarrativeAssistant = true },
     { id: 'herboriste', icone: '🌿', nom: "Guide de l'Herboriste", categorie: '🧰 Divers', focusable: false, ouvrir: () => herboriste?.toggle() },
   ]);
@@ -366,6 +372,8 @@
     showSoundscapeMixer = voulu.has('ambiance');
     showSfxSoundboard = voulu.has('sfx');
     showNarrativeAssistant = voulu.has('ia');
+    showCarnet = voulu.has('carnet');
+    showGroupes = voulu.has('groupes');
   }
 
   // Mémorise la config d'outils ouverts pour "Reprendre la dernière config".
@@ -1175,6 +1183,8 @@
         <button class="dropdown-item" onclick={() => { showDungeonGenerator = true; activeMenu = null; }}>🏰 Donjon & Murs Procédural</button>
         <button class="dropdown-item" onclick={() => { showNpcModal = true; activeMenu = null; }}>🧟 PNJ Rapide</button>
         <button class="dropdown-item" onclick={() => { showLootModal = true; activeMenu = null; }}>💰 Butin Rapide</button>
+        <button class="dropdown-item" onclick={() => { showCarnet = true; activeMenu = null; }}>📔 Carnet de séance</button>
+        <button class="dropdown-item" onclick={() => { showGroupes = true; activeMenu = null; }}>✂️ Séparer le groupe</button>
         
         <div class="dropdown-divider"></div>
         <div class="dropdown-title">Générateurs</div>
@@ -1365,6 +1375,8 @@
 {#if showDungeonGenerator}<DungeonGenerator onclose={() => showDungeonGenerator = false} />{/if}
 {#if showQuestJournal}<QuestJournal onclose={() => showQuestJournal = false} />{/if}
 {#if showBackupModal}<CampaignBackupModal onclose={() => showBackupModal = false} />{/if}
+{#if showGroupes}<GroupesSepares onclose={() => showGroupes = false} />{/if}
+{#if showCarnet}<CarnetSeance onclose={() => showCarnet = false} />{/if}
 {#if lanceur}
   <LanceurRapide x={lanceur.x} y={lanceur.y} outils={outilsLanceur} onappliquer={appliquerFocus} onclose={() => lanceur = null} />
 {/if}

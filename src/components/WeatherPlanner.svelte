@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fenetreLibre } from '$lib/fenetres/fenetreLibre';
   import { vttStore, setWeather } from '$lib/stores/vtt.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
@@ -49,7 +50,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="wp-backdrop" onclick={onclose} role="presentation">
   <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="wp-modal" onclick={e => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1">
+  <div class="wp-modal" use:fenetreLibre={{ id: 'meteo', poignee: '.wp-header' }} onclick={e => e.stopPropagation()} role="dialog" aria-modal="false" tabindex="-1">
     <div class="wp-header">
       <span>🌦️ Planificateur Météo</span>
       <button class="wp-close" onclick={onclose}>×</button>

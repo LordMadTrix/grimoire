@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fenetreLibre } from '$lib/fenetres/fenetreLibre';
   let { onclose }: { onclose: () => void } = $props();
 
   const SHAPES = ['carrée','rectangulaire','circulaire','en L','octogonale','irrégulière'];
@@ -59,7 +60,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="rg-backdrop" onclick={onclose} role="presentation">
   <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="rg-modal" onclick={e => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1">
+  <div class="rg-modal" use:fenetreLibre={{ id: 'salles', poignee: '.rg-header' }} onclick={e => e.stopPropagation()} role="dialog" aria-modal="false" tabindex="-1">
     <div class="rg-header">
       <span>🏚️ Générateur de Salle</span>
       <button class="rg-close" onclick={onclose}>×</button>

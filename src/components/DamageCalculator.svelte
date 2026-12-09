@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fenetreLibre } from '$lib/fenetres/fenetreLibre';
   import { vttStore, updateCombatantHp, addCombatLogEntry } from '$lib/stores/vtt.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
@@ -137,7 +138,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="dc-backdrop" onclick={onclose} role="presentation">
   <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="dc-modal" onclick={e => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1">
+  <div class="dc-modal" use:fenetreLibre={{ id: 'degats', poignee: '.dc-header' }} onclick={e => e.stopPropagation()} role="dialog" aria-modal="false" tabindex="-1">
     <div class="dc-header">
       <span>⚔️ Moteur Tactique & Dégâts</span>
       <button class="dc-close" onclick={onclose}>×</button>
