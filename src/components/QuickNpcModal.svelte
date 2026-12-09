@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fenetreLibre } from '$lib/fenetres/fenetreLibre';
   import { getGameConfig } from '$lib/stores/gameConfig.svelte';
   import { addGmToken } from '$lib/stores/vtt.svelte';
   import { askOllama } from '$lib/api';
@@ -95,7 +96,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="npc-backdrop" onclick={onclose} role="presentation">
   <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="npc-modal" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1">
+  <div class="npc-modal" use:fenetreLibre={{ id: 'pnj', poignee: '.npc-header' }} onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="false" tabindex="-1">
     <div class="npc-header">
       <span>🧙‍♂️ PNJ Express & VTT</span>
       <button class="npc-close" onclick={onclose}>×</button>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fenetreLibre } from '$lib/fenetres/fenetreLibre';
   let { onclose }: { onclose: () => void } = $props();
 
   const LOCATIONS = ['Forêt dense','Taverne sombre','Égout','Ruines elfiques','Route de campagne','Marais','Port','Château','Donjon','Plaine ouverte','Montagne','Village abandonné'];
@@ -66,7 +67,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="eg-backdrop" onclick={onclose} role="presentation">
   <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="eg-modal" onclick={e => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1">
+  <div class="eg-modal" use:fenetreLibre={{ id: 'rencontres', poignee: '.eg-header' }} onclick={e => e.stopPropagation()} role="dialog" aria-modal="false" tabindex="-1">
     <div class="eg-header">
       <span>⚔️ Rencontre Aléatoire</span>
       <button class="eg-close" onclick={onclose}>×</button>

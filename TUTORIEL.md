@@ -1,7 +1,7 @@
-# 📖 Le Grand Grimoire — Guide Encyclopédique de A à Z (v0.8.27)
+# 📖 Le Grand Grimoire — Guide Encyclopédique de A à Z (v0.8.28)
 
 > **L'Outil Ultime pour Maîtres du Jeu TTRPG**  
-> *Chronique de Séance & Précédemment · Jeu Entre Deux Séances · Pilote Auto pour les Joueurs Absents · Profils MJ & Diffusion de la Table sur TV / Chromecast · Moteur IA Intégré · Compagnon : Table du MJ trouvée par son Nom & Fiche conservée dans le Téléphone · Mises à jour de l'APK · Dérouleur de Scènes MJ (Scene Runner) · FX de Projectiles & Bruits de Pas VTT · Voix Divines & Démoniaques DSP · Log de Combat Chronologique & Résumé de Bataille IA Ollama · Auto-Scan Wi-Fi Mobile & Mode HUD de Table · Studio de Narration & Voix IA HD Multi-Acteurs (13 voix Edge-TTS) · Bulles de Dialogue & Halos Vocaux VTT synchronisés · Annonceur de Combat Épique · Murmures Secrets IA sur Smartphone · Répartie d'Improvisation PNJ · Balises SFX Synchronisées `[sfx: ...]` · Compagnon Joueur Autonome Offline-First (Android APK & Apple iPhone/iPad PWA) · Table Virtuelle PixiJS v8 · IA Locale Ollama*
+> *Lanceur Rapide & Fenêtres Libres · Séparer le Groupe · Boutiques & Carnet de Séance · Chronique de Séance & Précédemment · Jeu Entre Deux Séances · Pilote Auto pour les Joueurs Absents · Profils MJ & Diffusion de la Table sur TV / Chromecast · Moteur IA Intégré · Compagnon : Table du MJ trouvée par son Nom & Fiche conservée dans le Téléphone · Mises à jour de l'APK · Dérouleur de Scènes MJ (Scene Runner) · FX de Projectiles & Bruits de Pas VTT · Voix Divines & Démoniaques DSP · Log de Combat Chronologique & Résumé de Bataille IA Ollama · Auto-Scan Wi-Fi Mobile & Mode HUD de Table · Studio de Narration & Voix IA HD Multi-Acteurs (13 voix Edge-TTS) · Bulles de Dialogue & Halos Vocaux VTT synchronisés · Annonceur de Combat Épique · Murmures Secrets IA sur Smartphone · Répartie d'Improvisation PNJ · Balises SFX Synchronisées `[sfx: ...]` · Compagnon Joueur Autonome Offline-First (Android APK & Apple iPhone/iPad PWA) · Table Virtuelle PixiJS v8 · IA Locale Ollama*
 
 ---
 
@@ -35,6 +35,7 @@
 26. [Pilote Automatique pour les Joueurs Absents (v0.8.26)](#26-pilote-automatique-pour-les-joueurs-absents-v0826)
 27. [Clore la Séance : Chronique & Précédemment (v0.8.27)](#27-clore-la-séance--chronique--précédemment-v0827)
 28. [Le Jeu Entre Deux Séances (v0.8.27)](#28-le-jeu-entre-deux-séances-v0827)
+29. [Lanceur Rapide, Fenêtres Libres & Outils de Séance (v0.8.28)](#29-lanceur-rapide-fenêtres-libres--outils-de-séance-v0828)
 
 ---
 
@@ -1097,6 +1098,33 @@ Dans le **Studio Cinéma d'Introduction**, cliquez sur **📜 Précédemment** �
 2. Ouvrez **👥 Joueurs › 🌙 Entre deux séances** (le nombre d'actions en attente est indiqué).
 3. Pour chaque action, écrivez si besoin une réponse (prix payé, résultat d'un jet, conséquence), puis **✅ Valider** ou **❌ Refuser**. La décision part aussitôt sur le téléphone du joueur ; s'il est déconnecté, il la recevra à sa prochaine connexion.
 4. **Effacer les actions traitées** fait le ménage une fois la séance préparée.
+
+---
+
+## 29. Lanceur Rapide, Fenêtres Libres & Outils de Séance (v0.8.28)
+
+### 1. Le lanceur rapide
+1. Sur la table, appuyez sur **Ctrl+Espace** (ou **Alt+clic droit**) : le lanceur s'ouvre là où se trouve la souris. Il est aussi tout en haut du menu **🧙‍♂️ MJ**.
+2. Survolez une catégorie (Combat, PNJ & Social, Monde, Générateurs, Audio, Séance, Divers) ou tapez le nom d'un outil, puis **Entrée**.
+3. Les **Focus** ouvrent un groupe d'outils d'un coup (*Combat*, *Exploration*, *Social*). Ouvrez les outils de votre choix, puis **✓ Enregistrer les outils ouverts comme focus…** pour créer le vôtre. **🕘 Reprendre la dernière config** rouvre les derniers outils utilisés. Les Focus sont gardés par profil MJ.
+
+### 2. Les fenêtres libres
+Les outils (dégâts, météo, PNJ rapide, butin, rencontres, salles, boutique, carnet, séparer le groupe) ne bloquent plus la carte. Déplacez-les par leur barre de titre, agrandissez-les par le coin en bas à droite, gardez-en plusieurs ouverts : un clic passe une fenêtre devant les autres. Chaque fenêtre retient sa place et sa taille.
+
+### 3. Le suivi de combat
+- **+ Ajouter** › **🐉 Ajouter depuis le bestiaire** : tapez un nom (« gob », « troll »), choisissez combien en ajouter, cliquez. Les monstres arrivent avec leurs PV et leur initiative, et leur pion est posé sur la carte (caché aux joueurs).
+- Le menu **Tous / PJ / PNJ** à côté des dés relance l'initiative d'un seul camp.
+- La fenêtre de combat ne sort plus de l'écran et s'agrandit par son coin.
+- Sous le récit épique du journal, **🔊 Écouter le Récit** le lit à voix haute.
+
+### 4. Séparer le groupe
+Menu **🧙‍♂️ MJ › ✂️ Séparer le groupe**. Un clic coupe le groupe en deux (jusqu'à 4 groupes). Les flèches envoient un personnage dans un autre groupe ; notez le lieu et ce qui s'y passe. **⏭️ Suivant** passe la main au groupe d'à côté, **🤝 Réunir le groupe** remet tout le monde ensemble.
+
+### 5. Le générateur de boutique
+Menu **🧙‍♂️ MJ › 🛍️ Marchand**. Choisissez le genre (bazar, forge, apothicaire, arcaniste, taverne) et la taille de la ville, puis **🎲 Générer** : nom de la boutique, marchand avec son caractère, stock et prix (1 CO = 20 pa = 240 s). **📡 Montrer aux joueurs** l'envoie sur leurs téléphones, **💾 Enregistrer en note** la range dans `Boutiques/`.
+
+### 6. Le carnet de séance
+Menu **🧙‍♂️ MJ › 📔 Carnet de séance**. Écrivez une note puis **Ctrl+Entrée** : l'heure est ajoutée toute seule. **🖼️ Image** ajoute une illustration du coffre, **🗺️ Carte actuelle** la carte jouée. Le carnet est gardé même si vous fermez Grimoire. En fin de partie, **💾 Enregistrer dans le coffre** crée la note `Séances/Séance du AAAA-MM-JJ.md`.
 
 ---
 

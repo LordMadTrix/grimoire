@@ -37,6 +37,42 @@ const COMPANION_WARNING =
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.8.28',
+    title: 'Lanceur rapide, fenêtres libres et outils de séance',
+    items: [
+      {
+        icon: '⚡',
+        title: 'Lanceur rapide',
+        text: 'Ctrl+Espace (ou Alt+clic droit) ouvre tous les outils du MJ là où est la souris. Les Focus ouvrent un groupe d’outils d’un coup.',
+      },
+      {
+        icon: '🪟',
+        title: 'Fenêtres libres',
+        text: 'Les outils ne bloquent plus la carte : déplacez-les, agrandissez-les, gardez-en plusieurs ouverts. Chacun retient sa place.',
+      },
+      {
+        icon: '⚔️',
+        title: 'Combat plus rapide',
+        text: 'Ajoutez des monstres du bestiaire (avec leur pion sur la carte), relancez l’initiative des PJ ou des PNJ seulement, et écoutez le récit de bataille.',
+      },
+      {
+        icon: '✂️',
+        title: 'Séparer le groupe',
+        text: 'Quand les joueurs se séparent : chaque groupe a ses PJ, son lieu et ses notes. Menu 🧙‍♂️ MJ › Séparer le groupe.',
+      },
+      {
+        icon: '🛍️',
+        title: 'Générateur de boutique',
+        text: 'Nom, marchand, stock et prix d’un clic, selon le genre de boutique et la taille de la ville.',
+      },
+      {
+        icon: '📔',
+        title: 'Carnet de séance',
+        text: 'Notez la partie au fil de l’eau, avec images et carte jouée, puis rangez tout dans une note de séance.',
+      },
+    ],
+  },
+  {
     version: '0.8.27',
     title: 'Chronique de séance et jeu entre deux séances',
     items: [

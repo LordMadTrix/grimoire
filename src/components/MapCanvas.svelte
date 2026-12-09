@@ -531,6 +531,8 @@
 
     dynamicLightLayer = new PIXI.Container();
     dynamicLightLayer.blendMode = 'add';
+    // Décor pur, dessiné au-dessus des pions : il ne doit pas capter les clics qui leur sont destinés
+    dynamicLightLayer.eventMode = 'none';
     worldContainer.addChild(dynamicLightLayer);
 
     movePathG = new PIXI.Graphics();
@@ -1359,6 +1361,9 @@
       lightSprite = new PIXI.Sprite(lightTexture);
       lightSprite.alpha = isGM ? 0.6 : 0.92;
       lightSprite.visible = false;
+      // Voile d'obscurité posé juste au-dessus des pions : sans ceci, la scène étant interactive,
+      // il couvre toute la carte et intercepte la sélection et le clic droit des pions (nuit, torches…)
+      lightSprite.eventMode = 'none';
       worldContainer.addChildAt(lightSprite, worldContainer.getChildIndex(tokenLayer) + 1);
 
       fitMapToScreen();

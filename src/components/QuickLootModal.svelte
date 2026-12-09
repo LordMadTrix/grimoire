@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fenetreLibre } from '$lib/fenetres/fenetreLibre';
   let { onclose }: { onclose: () => void } = $props();
 
   type LootItem = { name: string; qty: number; value: string; rarity: 'common' | 'uncommon' | 'rare' | 'legendary' };
@@ -79,7 +80,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="loot-backdrop" onclick={onclose} role="presentation">
   <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="loot-modal" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1">
+  <div class="loot-modal" use:fenetreLibre={{ id: 'butin', poignee: '.loot-header' }} onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="false" tabindex="-1">
     <div class="loot-header">
       <span>💰 Butin Rapide</span>
       <button class="loot-close" onclick={onclose}>×</button>

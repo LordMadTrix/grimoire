@@ -4,12 +4,59 @@
     vttStore,
     nextTurn, prevTurn, stopCombat,
     updateCombatantHp, addCombatant, removeCombatant,
-    rollAllInitiatives
+    rollAllInitiatives, addGmToken
   } from '$lib/stores/vtt.svelte';
   import { ttsReader } from '$lib/stores/ttsReader.svelte';
   import { synthesizeNeuralSpeech } from '$lib/services/edgeTts';
   import { combatLogStore } from '$lib/stores/combatLogStore.svelte';
   import { notifStore } from '$lib/stores/notifications.svelte';
+  import { readFile } from '$lib/api';
+  import { getVaultPath } from '$lib/stores/vault.svelte';
+  import {
+    BUILTIN, chercherMonstres, nomUnique, lancerInitiative, TAILLE_CASES, positionNouveauToken,
+    type Monster, type CibleInitiative,
+  } from '$lib/bestiaire/bestiaire';
+
+  // Ajout rapide depuis le bestiaire + jets d'initiative ciblés (tous / PJ / PNJ)
+  let cibleJet = $state<CibleInitiative>('tous');
+  let rechercheMonstre = $state('');
+  let quantite = $state(1);
+  let monstresPerso = $state<Monster[]>([]);
+  $effect(() => {
+    if (!showAddForm) return;
+    const vp = getVaultPath();
+    if (!vp) return;
+    readFile(vp, '.grimoire/monsters.json')
+      .then(raw => { try { const d = JSON.parse(raw); if (Array.isArray(d)) monstresPerso = d; } catch {} })
+      .catch(() => {});
+  });
+  const suggestions = $derived(chercherMonstres([...BUILTIN, ...monstresPerso], rechercheMonstre));
+
+  function ajouterMonstre(m: Monster) {
+    const n = Math.max(1, Math.min(20, Math.floor(quantite) || 1));
+    for (let i = 0; i < n; i++) {
+      const nom = nomUnique(m.name, [...vttStore.combatants.map(c => c.name), ...vttStore.tokens.map(t => t.name)]);
+      // Pose aussi le monstre sur la carte (caché aux joueurs, visible par le MJ)
+      const tokenId = Math.random().toString(36).slice(2);
+      const g = vttStore.gridSize || 50;
+      addGmToken({
+        id: tokenId,
+        name: nom,
+        ...positionNouveauToken(vttStore.tokens.length, g),
+        size: Math.round(g * (TAILLE_CASES[m.size] ?? 1)),
+        color: m.color,
+        hp: m.hp,
+        maxHp: m.hp,
+        isEnemy: m.isEnemy,
+        visible: false,
+        imageUrl: m.imageUrl,
+      });
+      addCombatant(nom, lancerInitiative('d20'), m.hp, m.isEnemy, tokenId);
+    }
+    combatLogStore.add(m.name, `rejoint le combat${n > 1 ? ` (×${n})` : ''}`, 'turn', round());
+    rechercheMonstre = '';
+    quantite = 1;
+  }
 
   let showAddForm = $state(false);
   let newName = $state('');
@@ -90,6 +137,56 @@
     }
   }
 
+  // Lecture à voix haute du récit épique
+  let lectureAudio: HTMLAudioElement | null = null;
+  let lectureEnCours = $state(false);
+  let lectureChargement = $state(false);
+
+  function arreterLecture() {
+    lectureAudio?.pause();
+    lectureAudio = null;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    lectureEnCours = false;
+    lectureChargement = false;
+  }
+
+  async function lireRecit() {
+    if (lectureEnCours || lectureChargement) { arreterLecture(); return; }
+    const texte = combatLogStore.generatedNarrative?.trim();
+    if (!texte) return;
+    lectureChargement = true;
+    try {
+      const voix = ttsReader.selectedVoiceName || 'fr-FR-HenriNeural';
+      const url = await synthesizeNeuralSpeech(texte, voix, 0.95, 1.0);
+      if (!lectureChargement) return; // arrêté pendant le chargement
+      lectureAudio = new Audio(url);
+      lectureAudio.onended = () => { lectureEnCours = false; lectureAudio = null; };
+      lectureChargement = false;
+      lectureEnCours = true;
+      await lectureAudio.play();
+    } catch {
+      // Secours : voix du système
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        const ut = new SpeechSynthesisUtterance(texte);
+        ut.lang = 'fr-FR';
+        ut.rate = 0.95;
+        ut.onend = () => { lectureEnCours = false; };
+        lectureChargement = false;
+        lectureEnCours = true;
+        window.speechSynthesis.speak(ut);
+      } else {
+        arreterLecture();
+        notifStore.add('🔇', 'Lecture impossible', "Aucune voix disponible pour lire le récit", 'warn', 3000);
+      }
+    }
+  }
+
+  // Coupe la lecture si le récit change ou si la fenêtre se ferme
+  $effect(() => {
+    combatLogStore.generatedNarrative;
+    return () => arreterLecture();
+  });
+
   function hpDelta(id: string, delta: number) {
     const c = vttStore.combatants.find(c => c.id === id);
     if (c) {
@@ -139,7 +236,7 @@
   class="tracker" 
   class:minimized={isMinimized}
   class:is-dragging={isDragging}
-  style="top: {posY}px; left: {posX}px;"
+  style:top="{posY}px" style:left="{posX}px" style:max-height="calc(100vh - {posY}px - 12px)" style:max-width="calc(100vw - {posX}px - 10px)"
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="tracker-header" onmousedown={startDrag}>
@@ -155,8 +252,13 @@
       >
         {vttStore.combatAnnouncerEnabled ? '🎙️ Vocal ON' : '🔇 Vocal OFF'}
       </button>
-      <button type="button" class="roll-btn" onclick={() => rollAllInitiatives('d20')} title="Lancer toutes les initiatives (d20)">🎲 d20</button>
-      <button type="button" class="roll-btn wfrp" onclick={() => rollAllInitiatives('wfrp')} title="Lancer toutes les initiatives (WFRP 1d10+3)">🎲 WFRP</button>
+      <select class="roll-cible" bind:value={cibleJet} title="Qui lance l'initiative ?">
+        <option value="tous">Tous</option>
+        <option value="pj">PJ</option>
+        <option value="pnj">PNJ</option>
+      </select>
+      <button type="button" class="roll-btn" onclick={() => rollAllInitiatives('d20', cibleJet)} title="Lancer les initiatives (d20)">🎲 d20</button>
+      <button type="button" class="roll-btn wfrp" onclick={() => rollAllInitiatives('wfrp', cibleJet)} title="Lancer les initiatives (WFRP 1d10+3)">🎲 WFRP</button>
     </div>
     
     <div class="turn-controls">
@@ -195,6 +297,19 @@
   </ul>
 
   {#if showAddForm}
+    <div class="bestiaire-add">
+      <div class="bestiaire-row">
+        <input class="add-input" type="text" bind:value={rechercheMonstre} placeholder="🐉 Ajouter depuis le bestiaire…"
+          onkeydown={e => { if (e.key === 'Enter' && suggestions[0]) ajouterMonstre(suggestions[0]); }} />
+        <input class="add-input narrow" type="number" bind:value={quantite} min="1" max="20" title="Combien ?" />
+      </div>
+      {#each suggestions as m (m.name)}
+        <button type="button" class="bestiaire-item" onclick={() => ajouterMonstre(m)}>
+          <span>{m.name}</span>
+          <span class="bestiaire-info">FP {m.cr} · {m.hp} PV · CA {m.ac}</span>
+        </button>
+      {/each}
+    </div>
     <div class="add-form">
       <input class="add-input" type="text" bind:value={newName} placeholder="Nom" onkeydown={e => e.key === 'Enter' && submitAdd()} />
       <input class="add-input narrow" type="number" bind:value={newInitiative} min="1" max="30" title="Initiative" />
@@ -253,6 +368,15 @@
           >
             📋 Copier le Récit
           </button>
+          <button
+            type="button"
+            class="cld-btn-copy"
+            class:lecture-active={lectureEnCours}
+            onclick={lireRecit}
+            title="Lire le récit à voix haute"
+          >
+            {lectureChargement ? '⏳ Préparation…' : lectureEnCours ? '⏹️ Arrêter' : '🔊 Écouter le Récit'}
+          </button>
         </div>
       {/if}
 
@@ -275,10 +399,31 @@
 </div>
 
 <style>
+  .roll-cible {
+    background: #1f1f27; color: #ddd; border: 1px solid #3a3a46; border-radius: 4px;
+    font-size: 11px; padding: 1px 2px;
+  }
+  .bestiaire-add { padding: 6px 8px 0; display: flex; flex-direction: column; gap: 3px; }
+  .bestiaire-row { display: flex; gap: 4px; }
+  .bestiaire-row .add-input:first-child { flex: 1; }
+  .bestiaire-row .add-input.narrow, .add-form .add-input.narrow { flex: 0 0 52px; width: 52px; }
+  .add-form .add-input:not(.narrow) { min-width: 120px; }
+  .bestiaire-item {
+    display: flex; justify-content: space-between; gap: 8px; width: 100%;
+    background: #23232c; border: 1px solid #33333f; color: #ddd; border-radius: 4px;
+    padding: 4px 8px; font-size: 12px; cursor: pointer; text-align: left;
+  }
+  .bestiaire-item:hover { background: #2f2f3a; border-color: #e6b450; }
+  .lecture-active { border-color: #e6b450 !important; color: #e6b450 !important; }
+  .bestiaire-info { opacity: .6; font-size: 11px; white-space: nowrap; }
   .tracker {
     position: fixed;
     z-index: 9050;
-    width: 340px;
+    width: 380px;
+    min-width: 320px;
+    max-width: 95vw;
+    min-height: 120px;
+    resize: both; /* coin en bas à droite : agrandir la fenêtre à la main */
     background: var(--bg-secondary);
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -288,7 +433,6 @@
     overflow: hidden;
     user-select: none;
     pointer-events: auto;
-    transition: width 0.2s;
   }
 
   .tracker.is-dragging {
@@ -297,11 +441,14 @@
   }
 
   .tracker.minimized {
-    width: 320px;
+    width: 320px !important;
+    height: auto !important;
+    resize: none;
   }
 
   .tracker-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 8px 10px;
@@ -434,7 +581,8 @@
     margin: 0;
     padding: 4px;
     overflow-y: auto;
-    flex: 1;
+    flex: 1 1 auto;
+    min-height: 40px;
   }
 
   .combatant {
@@ -537,6 +685,7 @@
   /* Formulaire ajout */
   .add-form {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     padding: 8px 10px;
@@ -626,7 +775,9 @@
   .combat-log-drawer {
     border-top: 1.5px solid rgba(229, 168, 83, 0.35);
     background: #090d16;
-    max-height: 220px;
+    flex: 1 1 auto;
+    min-height: 140px;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     padding: 8px 10px;
@@ -704,7 +855,6 @@
 
   .cld-list {
     overflow-y: auto;
-    max-height: 130px;
     display: flex;
     flex-direction: column;
     gap: 4px;

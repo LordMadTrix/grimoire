@@ -1,4 +1,5 @@
 import { stockageProfilMj } from '$lib/profils/profils';
+import { lancerInitiative, estCiblé, type ModeInitiative, type CibleInitiative } from '$lib/bestiaire/bestiaire';
 import { emitToPlayerView, writeFile, readFile, createDirectory, readFileBase64, broadcastToPlayers } from '../api';
 import { getVaultPath } from './vault.svelte';
 
@@ -927,20 +928,17 @@ export function startCombat() {
   vttStore.combatActive = true;
 }
 
-export function rollAllInitiatives(mode: 'd20' | 'wfrp' = 'd20') {
+/** cible : 'tous', 'pj' (alliés) ou 'pnj' (ennemis). Les autres gardent leur initiative. */
+export function rollAllInitiatives(mode: ModeInitiative = 'd20', cible: CibleInitiative = 'tous') {
   if (vttStore.combatants.length === 0 && vttStore.tokens.length > 0) {
     startCombat();
   }
-  if (vttStore.combatants.length === 0) return;
+  if (!vttStore.combatants.some(c => estCiblé(c.isEnemy, cible))) return;
 
   const rollDetails: string[] = [];
   vttStore.combatants = vttStore.combatants.map(c => {
-    let roll = 0;
-    if (mode === 'wfrp') {
-      roll = Math.floor(Math.random() * 10) + 1 + 3;
-    } else {
-      roll = Math.floor(Math.random() * 20) + 1;
-    }
+    if (!estCiblé(c.isEnemy, cible)) return c;
+    const roll = lancerInitiative(mode);
     rollDetails.push(`${c.name} (${roll})`);
     return {
       ...c,
@@ -954,7 +952,7 @@ export function rollAllInitiatives(mode: 'd20' | 'wfrp' = 'd20') {
   addCombatLogEntry({
     type: 'turn',
     actor: 'Système',
-    detail: `🎲 Initiatives groupées : ${rollDetails.join(', ')}`,
+    detail: `🎲 Initiatives ${cible === 'pj' ? 'des PJ' : cible === 'pnj' ? 'des PNJ' : 'groupées'} : ${rollDetails.join(', ')}`,
   });
 
   const first = vttStore.combatants[0];
@@ -1066,7 +1064,7 @@ export function updateCombatantHp(id: string, hp: number) {
   }
 }
 
-export function addCombatant(name: string, initiative: number, hp: number, isEnemy: boolean) {
+export function addCombatant(name: string, initiative: number, hp: number, isEnemy: boolean, tokenId?: string) {
   // Mémoriser le combattant actif : le re-tri par initiative change les index
   const activeId = vttStore.combatants[vttStore.currentTurn]?.id;
   vttStore.combatants = [...vttStore.combatants, {
@@ -1076,6 +1074,7 @@ export function addCombatant(name: string, initiative: number, hp: number, isEne
     hp,
     maxHp: hp,
     isEnemy,
+    ...(tokenId ? { tokenId } : {}),
   }].sort((a, b) => b.initiative - a.initiative);
   const idx = vttStore.combatants.findIndex(c => c.id === activeId);
   vttStore.currentTurn = idx >= 0 ? idx : Math.min(vttStore.currentTurn, vttStore.combatants.length - 1);

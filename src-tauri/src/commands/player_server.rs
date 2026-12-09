@@ -783,11 +783,27 @@ pub async fn get_server_status() -> Result<Option<ServerInfo>, String> {
 #[tauri::command]
 pub async fn send_private_message(player_id: String, message: String) -> Result<(), String> {
     let srv = get_server();
-    let msg = serde_json::to_string(&WsEnvelope {
-        event: "private_message".into(),
-        data: serde_json::json!({ "from": "MJ", "message": message, "target_id": player_id }),
-    }).map_err(|e| e.to_string())?;
-    send_to_player(srv, &player_id, msg).await;
+    // Plusieurs écrans MJ passent le nom du joueur au lieu de son identifiant de
+    // connexion : on accepte les deux, le nom étant comparé sans tenir compte de la casse.
+    let cibles: Vec<String> = {
+        let players = srv.players.lock().await;
+        if players.contains_key(&player_id) {
+            vec![player_id.clone()]
+        } else {
+            let nom = player_id.trim().to_lowercase();
+            players.values()
+                .filter(|p| p.name.trim().to_lowercase() == nom)
+                .map(|p| p.id.clone())
+                .collect()
+        }
+    };
+    for id in cibles {
+        let msg = serde_json::to_string(&WsEnvelope {
+            event: "private_message".into(),
+            data: serde_json::json!({ "from": "MJ", "message": message, "target_id": id }),
+        }).map_err(|e| e.to_string())?;
+        send_to_player(srv, &id, msg).await;
+    }
     Ok(())
 }
 

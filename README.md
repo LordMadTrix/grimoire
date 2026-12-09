@@ -38,6 +38,8 @@ Gratuit, open source, sans compte, pour Windows, Linux et macOS.
 - 🤖 **Pilote auto** : le personnage d'un joueur absent suit le groupe et propose ses actions en combat, validées par le MJ
 - 📜 **Chronique de séance** : en fin de partie, l'IA locale écrit le récit de la séance pour les joueurs, puis le « Précédemment… » de la suivante
 - 🌙 **Jeu entre deux séances** : les joueurs déclarent achats, artisanat ou lettres sur leur téléphone, le MJ valide
+- ⚡ **Lanceur rapide & fenêtres libres** : Ctrl+Espace ouvre n'importe quel outil, les Focus en ouvrent plusieurs d'un coup, et les fenêtres se déplacent sans bloquer la carte
+- ✂️ **Séparer le groupe, boutiques & carnet de séance** : suivez chaque groupe quand les joueurs se séparent, inventez un magasin d'un clic, notez la partie au fil de l'eau
 - 🔐 **Profils MJ** : plusieurs MJ sur le même PC, chacun ses campagnes et réglages, avec mot de passe facultatif
 - 📺 **Diffusion de la table sur le réseau** : la Vue Joueurs (image + son) sur une TV, une tablette ou un Chromecast, par simple lien ou QR code
 - 📱 **Joueurs sur smartphone** : un simple QR code, fiches synchronisées, dés, D-Pad VTT et murmures secrets IA
@@ -268,6 +270,17 @@ Pour installer votre table de jeu physique augmentée en 4 étapes simples :
 4. **Étape 4 : Associer vos figurines et jouer !** :
    - Sur la carte du Grimoire, ouvrez les paramètres du pion et renseignez son `Marqueur physique 3D (ArUco ID)`.
    - Déplacez votre figurine sur la table : le pion virtuel et la lumière dynamique s'animent en direct !
+
+---
+
+## 🌟 Nouveautés v0.8.28 — Lanceur Rapide, Fenêtres Libres & Outils de Séance
+
+- **⚡ Lanceur rapide** : **Ctrl+Espace** (ou Alt+clic droit) ouvre tous les outils du MJ là où est la souris, par catégorie ou par recherche. Les **Focus** ouvrent un groupe d'outils d'un coup (Combat, Exploration, Social, ou les vôtres), gardés par profil MJ.
+- **🪟 Fenêtres libres** : les outils ne bloquent plus la carte. On les déplace, on les agrandit, on en garde plusieurs ouverts ; chacun retient sa place.
+- **⚔️ Suivi de combat** : ajout de monstres depuis le bestiaire (plusieurs d'un coup, avec leur pion sur la carte), initiative relancée pour les PJ ou les PNJ seulement, fenêtre qui s'adapte à l'écran, et lecture à voix haute du récit de bataille.
+- **✂️ Séparer le groupe** : jusqu'à 4 groupes, chacun avec ses PJ, son lieu et ses notes, et un bouton pour passer de l'un à l'autre.
+- **🛍️ Générateur de boutique** : 5 genres de boutiques, 3 tailles de ville, un marchand avec son caractère, le stock et les prix ; à montrer aux joueurs ou à ranger en note.
+- **📔 Carnet de séance** : notes horodatées, images du coffre et carte jouée, enregistrés en une note `Séances/`.
 
 ---
 
