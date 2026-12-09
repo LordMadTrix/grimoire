@@ -3,6 +3,7 @@
   import { vttStore } from '$lib/stores/vtt.svelte';
   import { readFile, writeFile, readFileBase64 } from '$lib/api';
   import { getVaultPath } from '$lib/stores/vault.svelte';
+  import { BUILTIN, type Monster } from '$lib/bestiaire/bestiaire';
 
   let visible = $state(false);
   let search = $state('');
@@ -10,49 +11,10 @@
 
   export function toggle() { visible = !visible; }
 
-  interface Monster {
-    name: string;
-    type: string;
-    cr: string;
-    hp: number;
-    ac: number;
-    size: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
-    isEnemy: boolean;
-    color: number;
-    imageUrl?: string;
-  }
-
   const SIZE_PX: Record<string, number> = {
     Tiny: 25, Small: 35, Medium: 50, Large: 75, Huge: 100, Gargantuan: 150
   };
 
-  const BUILTIN: Monster[] = [
-    { name: 'Gobelin', type: 'Humanoïde', cr: '1/4', hp: 7,  ac: 15, size: 'Small',  isEnemy: true,  color: 0x4ade80 },
-    { name: 'Orc',     type: 'Humanoïde', cr: '1/2', hp: 15, ac: 13, size: 'Medium', isEnemy: true,  color: 0x86efac },
-    { name: 'Hobgoblin', type: 'Humanoïde', cr: '1/2', hp: 11, ac: 18, size: 'Medium', isEnemy: true, color: 0xfbbf24 },
-    { name: 'Squelette', type: 'Mort-vivant', cr: '1/4', hp: 13, ac: 13, size: 'Medium', isEnemy: true, color: 0xe5e7eb },
-    { name: 'Zombie',   type: 'Mort-vivant', cr: '1/4', hp: 22, ac: 8,  size: 'Medium', isEnemy: true,  color: 0x6b7280 },
-    { name: 'Loup',     type: 'Bête',       cr: '1/4', hp: 11, ac: 13, size: 'Medium', isEnemy: true,  color: 0x9ca3af },
-    { name: 'Araignée géante', type: 'Bête', cr: '1', hp: 26, ac: 14, size: 'Large', isEnemy: true, color: 0x1c1917 },
-    { name: 'Ogre',     type: 'Géant',      cr: '2',  hp: 59, ac: 11, size: 'Large',  isEnemy: true,  color: 0x92400e },
-    { name: 'Troll',    type: 'Géant',      cr: '5',  hp: 84, ac: 15, size: 'Large',  isEnemy: true,  color: 0x166534 },
-    { name: 'Gnoll',    type: 'Humanoïde',  cr: '1/2', hp: 22, ac: 15, size: 'Medium', isEnemy: true, color: 0xa16207 },
-    { name: 'Vampire',  type: 'Mort-vivant', cr: '13', hp: 144, ac: 16, size: 'Medium', isEnemy: true, color: 0x7f1d1d },
-    { name: 'Bandit',   type: 'Humanoïde',  cr: '1/8', hp: 11, ac: 12, size: 'Medium', isEnemy: false, color: 0x6b7280 },
-    { name: 'Garde',    type: 'Humanoïde',  cr: '1/8', hp: 11, ac: 16, size: 'Medium', isEnemy: false, color: 0x1e40af },
-    { name: 'Chevalier', type: 'Humanoïde', cr: '3',  hp: 52, ac: 18, size: 'Medium', isEnemy: false, color: 0xf59e0b },
-    { name: 'Wyrmling de dragon rouge', type: 'Dragon', cr: '4', hp: 75, ac: 17, size: 'Medium', isEnemy: true, color: 0xdc2626 },
-    { name: 'Wyverne',  type: 'Dragon',     cr: '6',  hp: 110, ac: 13, size: 'Large', isEnemy: true,  color: 0x065f46 },
-    { name: 'Minotaure', type: 'Monstruosité', cr: '3', hp: 114, ac: 14, size: 'Large', isEnemy: true, color: 0x7c3aed },
-    { name: 'Méduse',   type: 'Monstruosité', cr: '6', hp: 127, ac: 15, size: 'Medium', isEnemy: true, color: 0x0891b2 },
-    { name: 'Manticore', type: 'Monstruosité', cr: '3', hp: 68, ac: 14, size: 'Large', isEnemy: true, color: 0xb45309 },
-    { name: 'Liche',    type: 'Mort-vivant', cr: '21', hp: 135, ac: 17, size: 'Medium', isEnemy: true, color: 0x4c1d95 },
-    // Pack Mimic
-    { name: 'Mimic Coffre', type: 'Monstruosité', cr: '2', hp: 58, ac: 12, size: 'Medium', isEnemy: true, color: 0x92400e, imageUrl: '/tokens/mimics/chest.png' },
-    { name: 'Mimic Porte',  type: 'Monstruosité', cr: '3', hp: 75, ac: 14, size: 'Large',  isEnemy: true, color: 0x6b7280, imageUrl: '/tokens/mimics/door.png' },
-    { name: 'Mimic Baril',  type: 'Monstruosité', cr: '2', hp: 45, ac: 12, size: 'Medium', isEnemy: true, color: 0x78350f, imageUrl: '/tokens/mimics/barrel.png' },
-    { name: 'Mimic Table',  type: 'Monstruosité', cr: '2', hp: 52, ac: 12, size: 'Medium', isEnemy: true, color: 0xa16207, imageUrl: '/tokens/mimics/table.png' },
-  ];
 
   let customMonsters = $state<Monster[]>([]);
 
