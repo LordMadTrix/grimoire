@@ -24,6 +24,9 @@
   let nouveauNom = $state('');
   let saisieNom = $state(false);
   let champRecherche: HTMLInputElement | undefined = $state();
+  let champNom: HTMLInputElement | undefined = $state();
+  // Le champ du nom prend la main dès qu'il apparaît
+  $effect(() => { if (saisieNom) champNom?.focus(); });
 
   const categories = $derived([...new Set(outils.map(o => o.categorie))]);
   const resultats = $derived(
@@ -106,7 +109,7 @@
     {/each}
     {#if saisieNom}
       <form class="lr-form" onsubmit={(e) => { e.preventDefault(); sauverFocus(); }}>
-        <input bind:value={nouveauNom} placeholder="Nom du focus" />
+        <input bind:this={champNom} bind:value={nouveauNom} placeholder="Nom du focus" />
         <button type="submit" disabled={!nouveauNom.trim()}>OK</button>
       </form>
     {:else}

@@ -236,7 +236,7 @@
   class="tracker" 
   class:minimized={isMinimized}
   class:is-dragging={isDragging}
-  style:top="{posY}px" style:left="{posX}px" style:max-height="calc(100vh - {posY}px - 12px)"
+  style:top="{posY}px" style:left="{posX}px" style:max-height="calc(100vh - {posY}px - 12px)" style:max-width="calc(100vw - {posX}px - 10px)"
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="tracker-header" onmousedown={startDrag}>
