@@ -1,6 +1,6 @@
 {
-  "version": "0.8.27",
-  "changelog": "Version 0.8.27 : en fin de partie, l'IA locale écrit la chronique de la séance pour les joueurs et le « Précédemment… » de la suivante ; entre deux séances, les joueurs déclarent leurs actions sur leur téléphone et le MJ les valide ; le joueur absent laisse sa posture et une consigne au pilote auto.",
-  "download_url": "https://github.com/LordMadTrix/grimoire/releases/tag/v0.8.27",
-  "release_date": "2026-12-06"
+  "version": "0.8.28",
+  "changelog": "Version 0.8.28 : lanceur rapide (Ctrl+Espace) avec Focus qui ouvrent un groupe d'outils ; fenêtres d'outils libres qu'on déplace et garde ouvertes ensemble ; suivi de combat avec ajout depuis le bestiaire, initiative PJ/PNJ et lecture du récit ; séparer le groupe ; générateur de boutique ; carnet de séance.",
+  "download_url": "https://github.com/LordMadTrix/grimoire/releases/tag/v0.8.28",
+  "release_date": "2026-12-09"
 }
