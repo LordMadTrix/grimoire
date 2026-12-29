@@ -64,13 +64,17 @@ pub async fn handle(path: &str, range: Option<String>) -> Response<Vec<u8>> {
         None => return error_response(StatusCode::BAD_REQUEST, "Identifiant Drive manquant"),
     };
 
+    // confirm=t : sans lui, Drive renvoie une page HTML d'avertissement
+    // (analyse antivirus) pour les fichiers > 100 Mo, servie ici comme media.
     let url = format!(
-        "https://drive.usercontent.google.com/download?id={}&export=download",
+        "https://drive.usercontent.google.com/download?id={}&export=download&confirm=t",
         id
     );
 
     let client = match reqwest::Client::builder()
         .user_agent("Mozilla/5.0 (compatible; Grimoire/1.0)")
+        .connect_timeout(std::time::Duration::from_secs(10))
+        .timeout(std::time::Duration::from_secs(300))
         .build()
     {
         Ok(c) => c,
@@ -94,9 +98,40 @@ pub async fn handle(path: &str, range: Option<String>) -> Response<Vec<u8>> {
         .and_then(|v| v.to_str().ok())
         .map(|s| s.to_string());
 
-    let bytes = match upstream.bytes().await {
-        Ok(b) => b,
-        Err(e) => return error_response(StatusCode::BAD_GATEWAY, &e.to_string()),
+    // Lecture bornee : ne jamais bufferiser un flux sans plafond en RAM.
+    const MAX_PROXY_BYTES: usize = 512 * 1024 * 1024; // 512 Mio
+    if let Some(len) = upstream.content_length() {
+        if len > MAX_PROXY_BYTES as u64 {
+            return error_response(StatusCode::PAYLOAD_TOO_LARGE, "Fichier trop volumineux pour le relais média");
+        }
+    }
+    let bytes = {
+        use futures_util::StreamExt;
+        let mut buf: Vec<u8> = Vec::new();
+        let mut stream = upstream.bytes_stream();
+        let mut lecture: Result<(), String> = Ok(());
+        while let Some(chunk) = stream.next().await {
+            match chunk {
+                Ok(c) => {
+                    if buf.len() + c.len() > MAX_PROXY_BYTES {
+                        lecture = Err("Fichier trop volumineux pour le relais média".to_string());
+                        break;
+                    }
+                    buf.extend_from_slice(&c);
+                }
+                Err(e) => {
+                    lecture = Err(e.to_string());
+                    break;
+                }
+            }
+        }
+        match lecture {
+            Ok(()) => buf,
+            Err(e) if e.starts_with("Fichier trop") => {
+                return error_response(StatusCode::PAYLOAD_TOO_LARGE, &e);
+            }
+            Err(e) => return error_response(StatusCode::BAD_GATEWAY, &e),
+        }
     };
 
     let mut builder = Response::builder()
@@ -110,6 +145,6 @@ pub async fn handle(path: &str, range: Option<String>) -> Response<Vec<u8>> {
     }
 
     builder
-        .body(bytes.to_vec())
+        .body(bytes)
         .unwrap_or_else(|_| error_response(StatusCode::INTERNAL_SERVER_ERROR, "Réponse invalide"))
 }

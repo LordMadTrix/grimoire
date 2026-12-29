@@ -58,7 +58,16 @@ use base64::{Engine as _, engine::general_purpose};
 
 /// Lit un fichier binaire et le retourne en base64
 #[tauri::command]
-pub fn read_file_base64(path: String) -> Result<String, String> {
+pub fn read_file_base64(path: String, vault_path: Option<String>) -> Result<String, String> {
+    // Meme controle de perimetre que read_file quand le vault est fourni :
+    // le chemin resolu doit rester a l'interieur du coffre.
+    if let Some(vp) = vault_path.as_deref().filter(|s| !s.trim().is_empty()) {
+        let canonical = Path::new(&path).canonicalize().map_err(|e| e.to_string())?;
+        let vault_canonical = Path::new(vp).canonicalize().map_err(|e| e.to_string())?;
+        if !canonical.starts_with(&vault_canonical) {
+            return Err("Path traversal detected".to_string());
+        }
+    }
     let p = Path::new(&path);
     if !p.exists() {
         return Err(format!("File not found: {}", path));
@@ -81,13 +90,29 @@ pub fn read_file_base64(path: String) -> Result<String, String> {
 
 /// Lit un fichier binaire et le retourne sous forme de buffer brut IPC (zéro encodage base64, streaming natif)
 #[tauri::command]
-pub fn read_file_binary(path: String) -> Result<tauri::ipc::Response, String> {
+pub fn read_file_binary(path: String, vault_path: Option<String>) -> Result<tauri::ipc::Response, String> {
+    if let Some(vp) = vault_path.as_deref().filter(|s| !s.trim().is_empty()) {
+        let canonical = Path::new(&path).canonicalize().map_err(|e| e.to_string())?;
+        let vault_canonical = Path::new(vp).canonicalize().map_err(|e| e.to_string())?;
+        if !canonical.starts_with(&vault_canonical) {
+            return Err("Path traversal detected".to_string());
+        }
+    }
     let p = Path::new(&path);
     if !p.exists() {
         return Err(format!("Fichier non trouvé: {}", path));
     }
     if !p.is_file() {
         return Err(format!("Le chemin n'est pas un fichier: {}", path));
+    }
+    let metadata = std::fs::metadata(p).map_err(|e| e.to_string())?;
+    const MAX_BINARY_READ_BYTES: u64 = 100 * 1024 * 1024; // 100 MiB
+    if metadata.len() > MAX_BINARY_READ_BYTES {
+        return Err(format!(
+            "Fichier trop volumineux pour une lecture binaire ({} octets, max {} octets)",
+            metadata.len(),
+            MAX_BINARY_READ_BYTES
+        ));
     }
     let bytes = std::fs::read(p).map_err(|e| e.to_string())?;
     Ok(tauri::ipc::Response::new(bytes))
@@ -148,10 +173,17 @@ pub fn write_file_base64(vault_path: String, relative_path: String, base64_conte
 }
 
 fn get_history_dir(vault_path: &str, relative_path: &str) -> PathBuf {
-    let safe_folder: String = relative_path
+    let replaced: String = relative_path
         .replace('/', "_")
         .replace('\\', "_")
         .replace(':', "_");
+    // Un relative_path ".." ou "." deviendrait le dossier parent/lui-meme :
+    // on le neutralise pour rester dans .grimoire/history/.
+    let safe_folder: String = if replaced == ".." || replaced == "." {
+        "_".to_string()
+    } else {
+        replaced
+    };
     Path::new(vault_path)
         .join(".grimoire")
         .join("history")
@@ -238,7 +270,14 @@ pub fn restore_file_snapshot(
     snapshot_id: String,
 ) -> Result<String, String> {
     let hist_dir = get_history_dir(&vault_path, &relative_path);
-    let snapshot_file = hist_dir.join(format!("{}.md", snapshot_id));
+    // snapshot_id ne doit etre qu'un nom de fichier simple : aucun separateur,
+    // sinon un identifiant "../.." lirait un .md arbitraire hors de l'historique.
+    let safe_snapshot_id = Path::new(&snapshot_id)
+        .file_name()
+        .map(|s| s.to_string_lossy().to_string())
+        .filter(|s| !s.is_empty() && s != "." && s != "..")
+        .ok_or_else(|| "Identifiant de snapshot invalide".to_string())?;
+    let snapshot_file = hist_dir.join(format!("{}.md", safe_snapshot_id));
     if !snapshot_file.exists() {
         return Err("Snapshot introuvable".to_string());
     }
@@ -299,17 +338,25 @@ pub fn delete_file(
     if !canonical.starts_with(&vault_canonical) {
         return Err("Path traversal detected".to_string());
     }
+    // La racine du coffre elle-meme ("" ou ".") passe le test starts_with :
+    // la refuser explicitement, sinon remove_dir_all efface tout le vault.
+    if canonical == vault_canonical {
+        return Err("Refus de supprimer la racine du coffre".to_string());
+    }
 
-    if full_path.is_dir() {
+    let was_dir = full_path.is_dir();
+    if was_dir {
         std::fs::remove_dir_all(&full_path).map_err(|e| e.to_string())?;
     } else {
         std::fs::remove_file(&full_path).map_err(|e| e.to_string())?;
     }
 
-    // Retrait immédiat de l'index FTS5
-    if relative_path.ends_with(".md") {
-        if let Ok(conn) = db.0.lock() {
-            let _ = crate::indexer::remove_from_index(&conn, &relative_path);
+    // Retrait immédiat de l'index FTS5 : le fichier lui-meme, et — pour un
+    // dossier — toutes les notes qu'il contenait (chemins sous ce préfixe).
+    if let Ok(conn) = db.0.lock() {
+        let _ = crate::indexer::remove_from_index(&conn, &relative_path);
+        if was_dir {
+            let _ = crate::indexer::remove_index_prefix(&conn, &relative_path);
         }
     }
 
@@ -324,22 +371,47 @@ pub fn rename_entry(
     old_path: String,
     new_path: String,
 ) -> Result<(), String> {
-    let old_full = Path::new(&vault_path).join(sanitize_relative_path(&old_path));
-    let new_full = Path::new(&vault_path).join(sanitize_relative_path(&new_path));
+    let old_clean = sanitize_relative_path(&old_path);
+    let new_clean = sanitize_relative_path(&new_path);
+    // Un chemin vide désigne la racine du coffre : ni source ni destination valides.
+    if old_clean.as_os_str().is_empty() || new_clean.as_os_str().is_empty() {
+        return Err("Refus de renommer la racine du coffre".to_string());
+    }
+    let old_full = Path::new(&vault_path).join(&old_clean);
+    let new_full = Path::new(&vault_path).join(&new_clean);
 
     // Créer les dossiers parents du nouveau chemin
     if let Some(parent) = new_full.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
 
+    let was_dir = old_full.is_dir();
     std::fs::rename(&old_full, &new_full).map_err(|e| e.to_string())?;
 
-    // Mettre à jour l'index FTS5 si c'est un fichier markdown
-    if new_path.ends_with(".md") {
-        if let Ok(conn) = db.0.lock() {
-            let _ = crate::indexer::remove_from_index(&conn, &old_path);
+    // Synchroniser l'index FTS5 : purger l'ancien chemin (fichier ou dossier
+    // entier, y compris en cas de changement d'extension .md -> .txt), puis
+    // réindexer le nouveau (fichier .md ou toutes les notes d'un dossier).
+    if let Ok(conn) = db.0.lock() {
+        let _ = crate::indexer::remove_from_index(&conn, &old_path);
+        if was_dir {
+            let _ = crate::indexer::remove_index_prefix(&conn, &old_path);
+        }
+        let new_rel = new_clean.to_string_lossy().replace('\\', "/");
+        if new_full.is_file() && new_path.ends_with(".md") {
             if let Ok(content) = std::fs::read_to_string(&new_full) {
-                let _ = crate::indexer::index_single_file(&conn, &new_path, &content);
+                let _ = crate::indexer::index_single_file(&conn, &new_rel, &content);
+            }
+        } else if new_full.is_dir() {
+            for entry in walkdir::WalkDir::new(&new_full).into_iter().filter_map(|e| e.ok()) {
+                let p = entry.path();
+                if entry.file_type().is_file() && p.extension().map_or(false, |x| x == "md") {
+                    if let Ok(rel) = p.strip_prefix(&vault_path) {
+                        let rel_str = rel.to_string_lossy().replace('\\', "/");
+                        if let Ok(content) = std::fs::read_to_string(p) {
+                            let _ = crate::indexer::index_single_file(&conn, &rel_str, &content);
+                        }
+                    }
+                }
             }
         }
     }
@@ -350,6 +422,27 @@ pub fn rename_entry(
 // ── Helpers ──────────────────────────────────────────────────────
 
 fn scan_directory(dir: &Path, base: &Path) -> Result<Vec<VaultEntry>, String> {
+    scan_directory_inner(dir, base, 0, &mut std::collections::HashSet::new())
+}
+
+const SCAN_MAX_DEPTH: usize = 32;
+
+fn scan_directory_inner(
+    dir: &Path,
+    base: &Path,
+    depth: usize,
+    visited: &mut std::collections::HashSet<PathBuf>,
+) -> Result<Vec<VaultEntry>, String> {
+    // Garde anti-cycle : une jonction/symlink pointant vers un ancetre
+    // referait visiter le meme dossier indéfiniment (stack overflow).
+    if depth > SCAN_MAX_DEPTH {
+        return Ok(Vec::new());
+    }
+    if let Ok(canon) = dir.canonicalize() {
+        if !visited.insert(canon) {
+            return Ok(Vec::new());
+        }
+    }
     let mut entries = Vec::new();
 
     let read_dir = std::fs::read_dir(dir).map_err(|e| e.to_string())?;
@@ -370,7 +463,7 @@ fn scan_directory(dir: &Path, base: &Path) -> Result<Vec<VaultEntry>, String> {
             .replace('\\', "/");
 
         if path.is_dir() {
-            let children = scan_directory(&path, base).ok();
+            let children = scan_directory_inner(&path, base, depth + 1, visited).ok();
             entries.push(VaultEntry {
                 name,
                 path: relative,
@@ -418,8 +511,21 @@ pub fn open_url(url: String) -> Result<(), String> {
 
 /// Sauvegarde un fichier binaire (STL, zip, etc.) sur le disque à l'emplacement choisi par l'utilisateur
 #[tauri::command]
-pub fn save_binary_file_to_disk(file_path: String, base64_content: String) -> Result<(), String> {
+pub fn save_binary_file_to_disk(file_path: String, base64_content: String, vault_path: Option<String>) -> Result<(), String> {
     use base64::{engine::general_purpose, Engine as _};
+    // Quand le vault est fourni, meme controle de perimetre que read_file.
+    // (Sans vault, l'appelant est l'export par boite de dialogue "Enregistrer
+    // sous" : la destination est choisie par l'utilisateur dans l'OS.)
+    if let Some(vp) = vault_path.as_deref().filter(|s| !s.trim().is_empty()) {
+        let vault_canonical = Path::new(vp).canonicalize().map_err(|e| e.to_string())?;
+        let parent = Path::new(&file_path)
+            .parent()
+            .ok_or_else(|| "Chemin de destination invalide".to_string())?;
+        let parent_canonical = parent.canonicalize().map_err(|e| e.to_string())?;
+        if !parent_canonical.starts_with(&vault_canonical) {
+            return Err("Path traversal detected".to_string());
+        }
+    }
     let clean_b64 = if let Some(idx) = base64_content.find(',') {
         &base64_content[idx + 1..]
     } else {
@@ -442,11 +548,19 @@ pub fn save_temp_html_and_open(filename: String, html_content: String) -> Result
     let temp_dir = std::env::temp_dir();
     // Basename uniquement : un nom fourni avec des séparateurs (`../` ou un
     // chemin absolu) ne doit pas écrire hors du dossier temporaire.
-    let safe_name = Path::new(&filename)
+    let raw_name = Path::new(&filename)
         .file_name()
         .map(|s| s.to_string_lossy().to_string())
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| "grimoire-impression.html".to_string());
+    // Extension .html imposee : sans elle, un nom "print.bat"/".vbs"/".hta"
+    // serait execute par ShellExecute au lieu d'etre ouvert comme document.
+    let stem = Path::new(&raw_name)
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "grimoire-impression".to_string());
+    let safe_name = format!("{stem}.html");
     let file_path = temp_dir.join(safe_name);
     std::fs::write(&file_path, html_content).map_err(|e| e.to_string())?;
     let path_str = file_path.to_string_lossy().to_string();

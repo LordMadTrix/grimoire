@@ -51,6 +51,9 @@ pub async fn campaign_export_package(
 
     let zip_file = File::create(&target_file_path)
         .map_err(|e| format!("Impossible de créer le fichier d'archive : {e}"))?;
+    // Comparaison canonique (resout casse et chemins relatifs Windows) :
+    // une comparaison lexicale laisse l'archive s'inclure elle-meme.
+    let target_canonical = target_file_path.canonicalize().ok();
     let mut zip = ZipWriter::new(zip_file);
     let options = SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Deflated)
@@ -69,7 +72,11 @@ pub async fn campaign_export_package(
             };
 
             // Éviter de s'auto-inclure si la sortie est dans le même dossier
-            if path == target_file_path {
+            if let Some(tc) = &target_canonical {
+                if path.canonicalize().map_or(false, |c| &c == tc) {
+                    continue;
+                }
+            } else if path == target_file_path {
                 continue;
             }
 

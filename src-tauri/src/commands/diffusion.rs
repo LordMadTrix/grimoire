@@ -133,6 +133,9 @@ fn lancer_chrome(url: &str) -> Result<(), String> {
         })
         .find(|fichier| fichier.is_file())
         .ok_or("Google Chrome est introuvable sur ce PC.")?;
+    // Comme les autres lanceurs : empecher Chrome d'heriter les sockets
+    // d'ecoute du serveur (sinon le port 7438 reste bloque au redemarrage).
+    super::moteur::proteger_sockets();
     std::process::Command::new(chrome)
         .arg("--new-window")
         .arg(url)

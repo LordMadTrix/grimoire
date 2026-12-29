@@ -35,28 +35,40 @@ export const IMPERIAL_MONTHS = [
 
 export function advanceTime(hours: number, minutes: number = 0) {
   timeStore.update(d => {
-    let newMin = d.minute + minutes;
-    let newHour = d.hour + hours + Math.floor(newMin / 60);
-    newMin = newMin % 60;
-    
-    let daysToAdd = Math.floor(newHour / 24);
-    newHour = newHour % 24;
+    // Total entier de minutes : les entrées fractionnaires sont arrondies,
+    // jamais d'heure ni de minute fractionnaire dans la date produite.
+    const deltaMinutes = Math.round(hours * 60 + minutes);
+
+    // Minutes absolues dans la journée de départ, puis modulo toujours
+    // positif : reculer le temps emprunte correctement jours et heures.
+    const absoluteMin = d.hour * 60 + d.minute + deltaMinutes;
+    const daysToAdd = Math.floor(absoluteMin / 1440);
+    const dayMin = absoluteMin - daysToAdd * 1440; // 0..1439
+    const newHour = Math.floor(dayMin / 60);
+    const newMin = dayMin % 60;
 
     let newDay = d.day + daysToAdd;
     let newMonth = d.month;
     let newYear = d.year;
 
-    while (true) {
-      let currentMonthDays = IMPERIAL_MONTHS[newMonth - 1].days;
-      if (newDay <= currentMonthDays) {
-        break;
-      }
-      newDay -= currentMonthDays;
+    // Débordement positif : passer au mois / à l'année suivante.
+    while (newDay > IMPERIAL_MONTHS[newMonth - 1].days) {
+      newDay -= IMPERIAL_MONTHS[newMonth - 1].days;
       newMonth++;
       if (newMonth > 12) {
         newMonth = 1;
         newYear++;
       }
+    }
+
+    // Débordement négatif : emprunter les jours du mois précédent.
+    while (newDay < 1) {
+      newMonth--;
+      if (newMonth < 1) {
+        newMonth = 12;
+        newYear--;
+      }
+      newDay += IMPERIAL_MONTHS[newMonth - 1].days;
     }
 
     return {

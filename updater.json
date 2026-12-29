@@ -1,10 +1,11 @@
 {
-  "version": "0.8.17",
-  "notes": "Version 0.8.17 : Compagnon Joueur Autonome Offline-First (Android APK & Apple iPhone/iPad PWA) avec persistance IndexedDB permanente (zéro perte de fiche), scanner QR Code par caméra intégré, sauvegarde/import JSON en 1 clic, mode hors-ligne complet et synchronisation bidirectionnelle automatique avec le MJ.",
-  "pub_date": "2026-11-08T22:30:00Z",
+  "version": "0.8.30",
+  "notes": "Version 0.8.30 : passe complete. Découpage de MapCanvas, 39 bugs corrigés, mots de passe joueurs hachés, index resynchronisé, mises a jour signées.",
+  "pub_date": "2026-12-29T22:54:35Z",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/LordMadTrix/grimoire/releases/download/v0.8.17/Grimoire_0.8.17_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSS2pZSDVURFgvaEZGL0dxdXhnWk9HS2hwVkJNTklGRnN5dUhuVGxoblkvVmZ6U3pTamF6ZUtHNi9mOUdNNTFpRDdlaXB5YWFvcW5ONnhGRHBzRWhqYXJ4SjNEVUV1TndJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTg0ODUzCWZpbGU6R3JpbW9pcmVfMC44LjMwX3g2NC1zZXR1cC5leGUKRnBGUnoxanNGUWsyMjIvWVdHdXYyazJIc0U4b2kyYWdCNUtWbDVmRy9uT0EvbDZLOWwxczhKdno1UmJjeGh6N0tsQ3N3QzlaTmg0dE9hc0xnZE9mRHc9PQo=",
+      "url": "https://github.com/LordMadTrix/grimoire/releases/download/v0.8.30/Grimoire_0.8.30_x64-setup.exe"
     }
   }
 }

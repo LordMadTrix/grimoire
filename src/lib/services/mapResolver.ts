@@ -88,7 +88,7 @@ export async function loadAndDisplayMap(
       let mapUrl = vttStore.currentMap;
       if (!mapUrl && existingScene.relPath && vaultPath) {
         try {
-          const b64 = await readFileBase64(`${vaultPath}/${existingScene.relPath}`);
+          const b64 = await readFileBase64(`${vaultPath}/${existingScene.relPath}`, vaultPath);
           const ext = existingScene.relPath.split('.').pop()?.toLowerCase();
           const mime = (ext === 'jpg' || ext === 'jpeg') ? 'image/jpeg' : (ext === 'webp' ? 'image/webp' : 'image/png');
           mapUrl = `data:${mime};base64,${b64}`;
@@ -122,7 +122,7 @@ export async function loadAndDisplayMap(
   try {
     let dataUrl = '';
     if (isTauri() && vaultPath) {
-      const b64 = await readFileBase64(`${vaultPath}/${found.path}`);
+      const b64 = await readFileBase64(`${vaultPath}/${found.path}`, vaultPath);
       const ext = found.path.split('.').pop()?.toLowerCase();
       let mime = 'image/png';
       if (ext === 'jpg' || ext === 'jpeg') mime = 'image/jpeg';

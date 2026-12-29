@@ -271,7 +271,7 @@ export async function markdownToHtml(md: string, resolveImages = false): Promise
     const wikiImgs = [...html.matchAll(/data-img-path="([^"]+)"/g)];
     for (const m of wikiImgs) {
       try {
-        const b64 = await readFileBase64(`${vaultPath}/${m[1]}`);
+        const b64 = await readFileBase64(`${vaultPath}/${m[1]}`, vaultPath);
         const ext = m[1].split('.').pop()?.toLowerCase() ?? 'png';
         const mime = (ext === 'jpg' || ext === 'jpeg') ? 'image/jpeg' : `image/${ext}`;
         html = html.replace(

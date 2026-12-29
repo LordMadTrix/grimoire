@@ -24,9 +24,6 @@ export function extractDiceFromText(text: string): DetectedDice[] {
 
   while ((match = diceRegex.exec(text)) !== null) {
     const raw = match[0].trim();
-    const cleanKey = raw.toLowerCase().replace(/\s+/g, '');
-    if (seen.has(cleanKey)) continue;
-    seen.add(cleanKey);
 
     const count = match[1] ? parseInt(match[1], 10) : 1;
     const sides = parseInt(match[2], 10);
@@ -37,6 +34,11 @@ export function extractDiceFromText(text: string): DetectedDice[] {
     let formula = `${count}d${sides}`;
     if (modifier > 0) formula += `+${modifier}`;
     else if (modifier < 0) formula += `${modifier}`;
+
+    // Dédupliquer sur la formule normalisée : « 1d20 », « 1d20+0 » et
+    // « 1d20-0 » construisent la même formule et ne donnent qu'une entrée.
+    if (seen.has(formula)) continue;
+    seen.add(formula);
 
     results.push({
       formula,

@@ -56,9 +56,9 @@ export async function readFile(vaultPath: string, relativePath: string): Promise
   return invoke('read_file', { vaultPath, relativePath });
 }
 
-export async function readFileBase64(path: string): Promise<string> {
+export async function readFileBase64(path: string, vaultPath?: string): Promise<string> {
   if (!isTauri()) return '';
-  return invoke('read_file_base64', { path });
+  return invoke('read_file_base64', { path, vaultPath });
 }
 
 export async function downloadImageBase64(url: string): Promise<string> {
@@ -84,9 +84,9 @@ export async function writeFileBase64(vaultPath: string, relativePath: string, b
   return invoke('write_file_base64', { vaultPath, relativePath, base64Content });
 }
 
-export async function saveBinaryFileToDisk(filePath: string, base64Content: string): Promise<void> {
+export async function saveBinaryFileToDisk(filePath: string, base64Content: string, vaultPath?: string): Promise<void> {
   if (!isTauri()) return;
-  return invoke('save_binary_file_to_disk', { filePath, base64Content });
+  return invoke('save_binary_file_to_disk', { filePath, base64Content, vaultPath });
 }
 
 export async function openFileInOs(path: string): Promise<void> {
@@ -531,17 +531,17 @@ export async function openUrl(url: string): Promise<void> {
 /**
  * Lit un fichier binaire depuis le backend natif sous forme de buffer brut (zéro overhead Base64)
  */
-export async function readFileBinary(path: string): Promise<ArrayBuffer> {
+export async function readFileBinary(path: string, vaultPath?: string): Promise<ArrayBuffer> {
   if (!isTauri()) return new ArrayBuffer(0);
-  return invoke<ArrayBuffer>('read_file_binary', { path });
+  return invoke<ArrayBuffer>('read_file_binary', { path, vaultPath });
 }
 
 /**
  * Charge un asset binaire brut et produit une ObjectURL pour affichage immédiat
  */
-export async function fetchBinaryAssetUrl(path: string, mimeType: string = 'image/png'): Promise<string> {
+export async function fetchBinaryAssetUrl(path: string, mimeType: string = 'image/png', vaultPath?: string): Promise<string> {
   if (!isTauri()) return path;
-  const buffer = await readFileBinary(path);
+  const buffer = await readFileBinary(path, vaultPath);
   const blob = new Blob([buffer], { type: mimeType });
   return URL.createObjectURL(blob);
 }

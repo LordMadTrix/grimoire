@@ -39,12 +39,12 @@
     const fullPath = isAbsolute ? src : (vaultPath ? `${vaultPath}/${src}` : src);
 
     if (isTauri()) {
-      fetchBinaryAssetUrl(fullPath, 'image/jpeg')
+      fetchBinaryAssetUrl(fullPath, 'image/jpeg', isAbsolute ? undefined : (vaultPath || undefined))
         .then(blobUrl => {
           resolvedImageSrc = blobUrl;
         })
         .catch(() => {
-          readFileBase64(fullPath)
+          readFileBase64(fullPath, isAbsolute ? undefined : (vaultPath || undefined))
             .then(b64 => {
               const ext = fullPath.split('.').pop()?.toLowerCase();
               const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';

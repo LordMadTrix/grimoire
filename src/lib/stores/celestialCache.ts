@@ -111,16 +111,27 @@ async function saveToIndexedDB(data: CelestialData): Promise<void> {
 
 export function detectDestination(path: string): string {
   const clean = path.replace(/\\/g, '/').toLowerCase();
-  if (clean.endsWith('.pdf') || clean.includes('/pdf') || clean.includes('/livres') || clean.includes('/books') || clean.includes('/scenarios') || clean.startsWith('pdf') || clean.startsWith('livres') || clean.startsWith('books')) {
-    return 'books';
-  }
-  if (clean.includes('/textures') || clean.startsWith('textures')) return 'tiles/custom';
-  // Le dossier Drive s'appelle « Token » (singulier) : couvrir les deux graphies, sinon ces
-  // fichiers retombent sur 'maps' et apparaissent comme des cartes de bataille.
-  if (clean.includes('/stamps') || clean.includes('/tokens') || clean.startsWith('stamps') || clean.startsWith('tokens') || clean.startsWith('token/') || clean.includes('/token/')) return 'tokens';
-  if (clean.endsWith('.mp3') || clean.endsWith('.ogg') || clean.endsWith('.wav') || clean.endsWith('.flac') || clean.endsWith('.m4a') || clean.includes('/audio') || clean.includes('/ambiance') || clean.includes('/sound') || clean.includes('/musique') || clean.startsWith('audio') || clean.startsWith('ambiance') || clean.startsWith('musique')) {
+  const segments = clean.split('/').filter(s => s.length > 0);
+  const filename = segments.length > 0 ? segments[segments.length - 1] : '';
+  // Segments de dossiers : tous sauf le nom de fichier final (s'il porte une
+  // extension). Un segment ne déclenche une destination que s'il ÉGALE le mot
+  // clé : « bookshelf », « audiovisuel » ou « pdf-de-la-carte.png » ne doivent
+  // plus router vers books / audio / books par simple préfixe.
+  const folderSegments = filename.includes('.') ? segments.slice(0, -1) : segments;
+  const inFolder = (names: string[]) => folderSegments.some(s => names.includes(s));
+
+  // L'extension du fichier tranche d'abord : un PDF est un livre, un fichier
+  // audio est de l'audio, quel que soit le dossier qui les contient.
+  if (filename.endsWith('.pdf')) return 'books';
+  if (filename.endsWith('.mp3') || filename.endsWith('.ogg') || filename.endsWith('.wav') || filename.endsWith('.flac') || filename.endsWith('.m4a')) {
     return 'assets/audio';
   }
+  if (inFolder(['pdf', 'livres', 'books', 'scenarios'])) return 'books';
+  if (inFolder(['textures'])) return 'tiles/custom';
+  // Le dossier Drive s'appelle « Token » (singulier) : couvrir les deux graphies, sinon ces
+  // fichiers retombent sur 'maps' et apparaissent comme des cartes de bataille.
+  if (inFolder(['stamps', 'tokens', 'token'])) return 'tokens';
+  if (inFolder(['audio', 'ambiance', 'sound', 'musique'])) return 'assets/audio';
   return 'maps';
 }
 

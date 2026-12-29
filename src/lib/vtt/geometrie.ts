@@ -52,6 +52,9 @@ export function isPointInFieldOfView(
   tx: number, ty: number
 ): boolean {
   if (!fovAngle || fovAngle >= 360) return true;
+  // Point confondu avec l'observateur : aucune direction à comparer,
+  // la cible est sur la même case et compte comme dans le champ de vision.
+  if (tx === ox && ty === oy) return true;
   // Angle du vecteur (ox, oy) -> (tx, ty) en radians
   const angleRad = Math.atan2(ty - oy, tx - ox);
   // Direction de visée du token (0° = Nord = -PI/2)
@@ -90,11 +93,27 @@ export function computeProjectileTarget<T extends ProjectileShooterLike>(
   tokens: T[],
   rangeDistance: number = 420
 ): { toX: number; toY: number; targetEnemy?: T; mode: 'fov_enemy' | 'fov_direction' | 'nearest_enemy' | 'default_direction' } {
-  const rotDeg = shooter.rotation ?? shooter.physicalRotation;
-  const hasAngle = rotDeg !== undefined && rotDeg !== null;
+  // Garde sur les entrées non finies (NaN / Infinity) : repli sur des valeurs
+  // saines par défaut plutôt que de propager NaN/Infinity dans le résultat.
+  const fini = (v: number | undefined | null, repli: number): number =>
+    typeof v === 'number' && Number.isFinite(v) ? v : repli;
+  const sx = fini(shooter.x, 0);
+  const sy = fini(shooter.y, 0);
+  const portee = fini(rangeDistance, 420);
+  // rotation NaN ne masque plus physicalRotation : premier angle fini gagne.
+  const rotDeg = [shooter.rotation, shooter.physicalRotation]
+    .find(v => typeof v === 'number' && Number.isFinite(v));
+  const hasAngle = rotDeg !== undefined;
+  const visionRange = typeof shooter.visionRange === 'number' && Number.isFinite(shooter.visionRange) && shooter.visionRange > 0
+    ? shooter.visionRange
+    : undefined;
 
-  // Filtrer les ennemis du tireur (un PJ vise un ennemi, un ennemi vise un PJ)
-  const enemies = tokens.filter(t => t.id !== shooter.id && !!t.isEnemy !== !!shooter.isEnemy);
+  // Filtrer les ennemis du tireur (un PJ vise un ennemi, un ennemi vise un PJ) ;
+  // les jetons aux coordonnées non finies sont écartés, ils ne sont pas visables.
+  const enemies = tokens.filter(t =>
+    t.id !== shooter.id && !!t.isEnemy !== !!shooter.isEnemy &&
+    Number.isFinite(t.x) && Number.isFinite(t.y)
+  );
 
   if (hasAngle) {
     const dirRad = ((rotDeg - 90) * Math.PI) / 180;
@@ -102,14 +121,14 @@ export function computeProjectileTarget<T extends ProjectileShooterLike>(
 
     // 1. Chercher un ennemi dans le champ de vision du tireur
     const enemiesInFov = enemies.filter(e =>
-      isPointInFieldOfView(shooter.x, shooter.y, rotDeg, fov, e.x, e.y)
+      isPointInFieldOfView(sx, sy, rotDeg, fov, e.x, e.y)
     );
 
     if (enemiesInFov.length > 0) {
       // Ennemi le plus proche dans le champ de vision
       enemiesInFov.sort((a, b) => {
-        const da = Math.hypot(a.x - shooter.x, a.y - shooter.y);
-        const db = Math.hypot(b.x - shooter.x, b.y - shooter.y);
+        const da = Math.hypot(a.x - sx, a.y - sy);
+        const db = Math.hypot(b.x - sx, b.y - sy);
         return da - db;
       });
       const target = enemiesInFov[0];
@@ -117,10 +136,10 @@ export function computeProjectileTarget<T extends ProjectileShooterLike>(
     }
 
     // 2. Pas d'ennemi dans le champ de vision : tire dans l'angle de vision du tireur
-    const dist = shooter.visionRange ? Math.max(rangeDistance, shooter.visionRange * 50) : rangeDistance;
+    const dist = visionRange ? Math.max(portee, visionRange * 50) : portee;
     return {
-      toX: Math.round(shooter.x + Math.cos(dirRad) * dist),
-      toY: Math.round(shooter.y + Math.sin(dirRad) * dist),
+      toX: Math.round(sx + Math.cos(dirRad) * dist),
+      toY: Math.round(sy + Math.sin(dirRad) * dist),
       mode: 'fov_direction'
     };
   }
@@ -128,8 +147,8 @@ export function computeProjectileTarget<T extends ProjectileShooterLike>(
   // 3. Pas d'angle de vision défini : tirer vers l'ennemi le plus proche sur la carte
   if (enemies.length > 0) {
     enemies.sort((a, b) => {
-      const da = Math.hypot(a.x - shooter.x, a.y - shooter.y);
-      const db = Math.hypot(b.x - shooter.x, b.y - shooter.y);
+      const da = Math.hypot(a.x - sx, a.y - sy);
+      const db = Math.hypot(b.x - sx, b.y - sy);
       return da - db;
     });
     const target = enemies[0];
@@ -138,8 +157,8 @@ export function computeProjectileTarget<T extends ProjectileShooterLike>(
 
   // 4. Aucun ennemi : tir par défaut vers l'avant (Est)
   return {
-    toX: shooter.x + rangeDistance,
-    toY: shooter.y,
+    toX: sx + portee,
+    toY: sy,
     mode: 'default_direction'
   };
 }

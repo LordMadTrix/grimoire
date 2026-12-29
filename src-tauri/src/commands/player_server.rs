@@ -80,9 +80,60 @@ fn ignore_phone_sheet(saved: Option<&SavedCharacter>, already_seen: bool) -> boo
 
 fn read_accounts(vault_path: &str) -> HashMap<String, SavedCharacter> {
     let file = std::path::Path::new(vault_path).join(".grimoire").join("player_accounts.json");
-    std::fs::read_to_string(file).ok()
-        .and_then(|c| serde_json::from_str(&c).ok())
-        .unwrap_or_default()
+    let content = match std::fs::read_to_string(&file) {
+        Ok(c) => c,
+        Err(_) => return HashMap::new(),
+    };
+    match serde_json::from_str(&content) {
+        Ok(map) => map,
+        Err(e) => {
+            // Ne pas avaler l'erreur en silence : des comptes "perdus" sans
+            // explication sont introuvables a diagnostiquer.
+            eprintln!("[player_server] {} illisible, comptes ignores : {e}", file.display());
+            HashMap::new()
+        }
+    }
+}
+
+/// Hachage d'un mot de passe joueur (SHA-256 sale par le nom normalise du
+/// compte). Le sel derive du nom garde une propriete utile : le meme mot de
+/// passe donne le meme hache d'une campagne a l'autre, ce que la comparaison
+/// de replace_campaign suppose. Format stocke : "sha256$<sel>$<hache>".
+fn hash_player_password(name: &str, password: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut salt_hasher = Sha256::new();
+    salt_hasher.update(b"grimoire-player$");
+    salt_hasher.update(name.trim().to_lowercase().as_bytes());
+    let salt = hex::encode(salt_hasher.finalize());
+    let mut hasher = Sha256::new();
+    hasher.update(salt.as_bytes());
+    hasher.update(b"$");
+    hasher.update(password.trim().as_bytes());
+    format!("sha256${salt}${}", hex::encode(hasher.finalize()))
+}
+
+fn is_hashed_password(stored: &str) -> bool {
+    stored.trim_start().starts_with("sha256$")
+}
+
+/// Verification d'un mot de passe : format hache actuel, ou ancien format en
+/// clair (comptes crees avant le hachage) — l'appelant migre alors le compte.
+fn player_password_matches(name: &str, stored: &str, provided: &str) -> bool {
+    let stored = stored.trim();
+    if is_hashed_password(stored) {
+        hash_player_password(name, provided) == stored
+    } else {
+        stored == provided.trim()
+    }
+}
+
+/// Segment de chemin interne au coffre : aucune route HTTP MJ ni ecriture WS
+/// ne doit lire ou ecrire sous .grimoire/ (comptes, historique, config).
+fn path_has_internal_segment(rel: &std::path::Path) -> bool {
+    rel.components().any(|c| {
+        let s = c.as_os_str().to_string_lossy();
+        s == ".grimoire" || s == ".grimoire_backups"
+    })
 }
 
 // Ordre des verrous : current_vault_path, puis saved_characters, puis players.
@@ -168,7 +219,19 @@ async fn save_characters_to_disk(state: &std::sync::Arc<ServerInner>) {
         let file_path = grimoire_dir.join("player_accounts.json");
         let chars = state.saved_characters.lock().await.clone();
         if let Ok(json) = serde_json::to_string_pretty(&chars) {
-            let _ = std::fs::write(&file_path, json);
+            // Ecriture atomique (temporaire + renommage) : une interruption ne
+            // doit pas laisser un player_accounts.json tronque, et l'erreur
+            // doit etre visible au lieu d'etre avalee.
+            let tmp_path = grimoire_dir.join("player_accounts.json.tmp");
+            match std::fs::write(&tmp_path, &json)
+                .and_then(|_| std::fs::rename(&tmp_path, &file_path))
+            {
+                Ok(()) => {}
+                Err(e) => {
+                    let _ = std::fs::remove_file(&tmp_path);
+                    eprintln!("[player_server] sauvegarde des comptes impossible ({}) : {e}", file_path.display());
+                }
+            }
         }
     }
 }
@@ -256,9 +319,17 @@ fn mdns_announce(ip: &str, port: u16) {
                     *slot = Some(daemon);
                 }
             }
-            Err(e) => eprintln!("[mDNS] annonce impossible : {e}"),
+            Err(e) => {
+                // ServiceDaemon exige un shutdown explicite, sinon ses
+                // threads et sockets multicast fuient a chaque demarrage.
+                let _ = daemon.shutdown();
+                eprintln!("[mDNS] annonce impossible : {e}");
+            }
         },
-        Err(e) => eprintln!("[mDNS] service invalide : {e}"),
+        Err(e) => {
+            let _ = daemon.shutdown();
+            eprintln!("[mDNS] service invalide : {e}");
+        }
     }
 }
 
@@ -290,6 +361,12 @@ pub async fn start_player_server(
         let mut shutdown = srv.shutdown_tx.lock().await;
         if let Some(tx) = shutdown.take() { let _ = tx.send(()); true } else { false }
     };
+    if had_previous {
+        // Fermer les canaux des sessions WS de l'instance precedente :
+        // leurs taches se terminent (le recepteur unicast se ferme).
+        srv.unicast_tx.lock().await.clear();
+        srv.players.lock().await.clear();
+    }
     if had_previous {
         tokio::time::sleep(tokio::time::Duration::from_millis(150)).await;
     }
@@ -357,6 +434,9 @@ pub async fn stop_player_server() -> Result<(), String> {
     if let Some(tx) = shutdown.take() {
         let _ = tx.send(());
     }
+    // Vider unicast_tx ferme les canaux des sessions WS actives : leurs
+    // taches sortent de leur boucle au lieu de survivre au serveur arrete.
+    srv.unicast_tx.lock().await.clear();
     srv.players.lock().await.clear();
     *srv.port.lock().await = None;
     mdns_stop();
@@ -635,9 +715,19 @@ pub async fn set_active_turn(player_id: Option<String>) -> Result<(), String> {
             data: serde_json::json!({ "target_id": pid, "active": true }),
         }).unwrap_or_default();
         send_to_player(srv, pid, msg).await;
-    }
-    // Notify all other players their turn ended
-    if let Ok(msg) = serde_json::to_string(&WsEnvelope {
+        // Prevenir les AUTRES joueurs, un par un : un broadcast "active:
+        // false" atteindrait aussi le joueur actif et eteindrait aussitot
+        // sa banniere (le client coupe l'affichage des reception).
+        let others: Vec<String> = srv.players.lock().await
+            .keys().filter(|id| *id != pid).cloned().collect();
+        for oid in others {
+            let off = serde_json::to_string(&WsEnvelope {
+                event: "your_turn".into(),
+                data: serde_json::json!({ "target_id": oid, "active": false }),
+            }).unwrap_or_default();
+            send_to_player(srv, &oid, off).await;
+        }
+    } else if let Ok(msg) = serde_json::to_string(&WsEnvelope {
         event: "your_turn".into(),
         data: serde_json::json!({ "target_id": null, "active": false }),
     }) {
@@ -722,7 +812,7 @@ pub async fn push_map_snapshot(img_data: String) -> Result<(), String> {
     let srv = get_server();
     let msg = serde_json::to_string(&WsEnvelope {
         event: "map_snapshot".into(),
-        data: serde_json::json!({ "img": img_data }),
+        data: serde_json::json!({ "image_data": img_data }),
     }).map_err(|e| e.to_string())?;
     
     let _ = srv.broadcast_tx.send(msg);
@@ -898,8 +988,12 @@ pub async fn save_player_account(
         if let Some(ref p) = new_password {
             if p.trim().is_empty() {
                 existing_pwd = None; // suppression mot de passe
-            } else {
+            } else if is_hashed_password(p) {
+                // Deja sous forme hachee (renvoye tel quel par l'UI) : le garder.
                 existing_pwd = Some(p.trim().to_string());
+            } else {
+                // Ne jamais stocker un mot de passe en clair.
+                existing_pwd = Some(hash_player_password(&final_name, p));
             }
         }
         if final_name != account_name {
@@ -955,18 +1049,35 @@ pub async fn delete_player_account(account_name: String) -> Result<(), String> {
     }
     save_characters_to_disk(srv).await;
 
-    // Déconnecter le joueur si en ligne
-    let to_disconnect = {
+    // Déconnecter le joueur si en ligne : TOUTES ses sessions. Retirer
+    // l'emetteur unicast ferme reellement le canal (la tache WS se termine) ;
+    // sans cela, un client qui ignore le message recreait le compte a sa
+    // prochaine mise a jour de fiche.
+    let to_disconnect: Vec<String> = {
         let players = srv.players.lock().await;
-        players.values().find(|p| p.name == account_name).map(|p| p.id.clone())
+        players.values().filter(|p| p.name == account_name).map(|p| p.id.clone()).collect()
     };
 
-    if let Some(pid) = to_disconnect {
+    for pid in &to_disconnect {
         let msg = serde_json::to_string(&WsEnvelope {
             event: "auth_error".into(),
             data: serde_json::json!({ "message": "Votre compte a été supprimé par le Maître du Jeu." }),
         }).unwrap_or_default();
-        send_to_player(srv, &pid, msg).await;
+        send_to_player(srv, pid, msg).await;
+    }
+    if !to_disconnect.is_empty() {
+        {
+            let mut unicast = srv.unicast_tx.lock().await;
+            for pid in &to_disconnect {
+                unicast.remove(pid);
+            }
+        }
+        {
+            let mut players = srv.players.lock().await;
+            for pid in &to_disconnect {
+                players.remove(pid);
+            }
+        }
     }
 
     emit_to_gm(srv, "player_accounts_updated", serde_json::json!({ "deleted": account_name })).await;
@@ -1214,6 +1325,15 @@ struct MjSaveResult {
     message: String,
 }
 
+/// Ecrit une note en creant son dossier parent ; l'erreur est PROPAGEE
+/// (avant ce correctif, un `let _ =` la transformait en faux succes).
+fn write_to_note(target: &std::path::Path, content: &str) -> std::io::Result<()> {
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(target, content)
+}
+
 async fn save_mj_note_internal(state: &std::sync::Arc<ServerInner>, payload: &serde_json::Value) -> MjSaveResult {
     let title = payload.get("title").and_then(|v| v.as_str()).unwrap_or("Note Sans Titre");
     let content = payload.get("content").and_then(|v| v.as_str()).unwrap_or("");
@@ -1234,7 +1354,10 @@ async fn save_mj_note_internal(state: &std::sync::Arc<ServerInner>, payload: &se
 
     let v_base = std::path::Path::new(&vault_path);
 
-    // Déterminer le fichier cible : soit le pcPath s'il est valide, soit sous le dossier cible
+    // Déterminer le fichier cible : soit le pcPath s'il est valide, soit sous le dossier cible.
+    // AUCUN create_dir_all ici : les controles de perimetre passent AVANT
+    // toute creation de dossier (un dossier symlinke ne doit pas permettre
+    // de creer des arborescences hors du vault).
     let target_file = if let Some(pc_path) = pc_path_opt {
         let clean_rel = crate::commands::addons::sanitize_relative_path(pc_path);
         let full = v_base.join(&clean_rel);
@@ -1242,18 +1365,28 @@ async fn save_mj_note_internal(state: &std::sync::Arc<ServerInner>, payload: &se
             full
         } else {
             let rel_folder = crate::commands::addons::sanitize_relative_path(folder);
-            let target_dir = v_base.join(&rel_folder);
-            let _ = std::fs::create_dir_all(&target_dir);
-            target_dir.join(format!("{}.md", slugify_clean(title)))
+            v_base.join(&rel_folder).join(format!("{}.md", slugify_clean(title)))
         }
     } else {
         let rel_folder = crate::commands::addons::sanitize_relative_path(folder);
-        let target_dir = v_base.join(&rel_folder);
-        let _ = std::fs::create_dir_all(&target_dir);
-        target_dir.join(format!("{}.md", slugify_clean(title)))
+        v_base.join(&rel_folder).join(format!("{}.md", slugify_clean(title)))
     };
 
-    // 0. Défense en profondeur : refuser toute écriture dont le chemin résolu
+    // 0. Confinement : les fichiers internes du coffre (.grimoire/,
+    // .grimoire_backups/) sont hors de portee des ecritures distantes.
+    if let Ok(rel) = target_file.strip_prefix(v_base) {
+        if path_has_internal_segment(rel) {
+            return MjSaveResult {
+                success: false,
+                error: Some("Sécurité : écriture dans un dossier interne du coffre refusée.".to_string()),
+                path: None,
+                conflict: false,
+                message: String::new(),
+            };
+        }
+    }
+
+    // 0bis. Défense en profondeur : refuser toute écriture dont le chemin résolu
     // (symlinks compris) sortirait du vault.
     if !path_inside_vault(&vault_path, &target_file) {
         return MjSaveResult {
@@ -1287,6 +1420,7 @@ async fn save_mj_note_internal(state: &std::sync::Arc<ServerInner>, payload: &se
 
     let mut saved_as_conflict = false;
     let mut final_saved_path = target_file.clone();
+    let mut write_error: Option<String> = None;
 
     if target_file.exists() {
         if let Ok(existing_content) = std::fs::read_to_string(&target_file) {
@@ -1308,29 +1442,42 @@ async fn save_mj_note_internal(state: &std::sync::Arc<ServerInner>, payload: &se
                 if updated_at > 0 && pc_mtime > updated_at + 5000 {
                     // Conserver la version PC et enregistrer la version mobile sous un nom de conflit
                     let conflict_file = target_file.with_file_name(format!("{}_conflit_mobile_{}.md", stem, now));
-                    let _ = std::fs::create_dir_all(conflict_file.parent().unwrap_or(v_base)).ok();
-                    let _ = std::fs::write(&conflict_file, content);
+                    if let Some(parent) = conflict_file.parent() {
+                        if let Err(e) = std::fs::create_dir_all(parent) {
+                            write_error = Some(e.to_string());
+                        }
+                    }
+                    if write_error.is_none() {
+                        if let Err(e) = std::fs::write(&conflict_file, content) {
+                            write_error = Some(e.to_string());
+                        }
+                    }
                     final_saved_path = conflict_file;
                     saved_as_conflict = true;
-                } else {
-                    if let Some(parent) = target_file.parent() {
-                        let _ = std::fs::create_dir_all(parent);
-                    }
-                    let _ = std::fs::write(&target_file, content);
+                } else if let Err(e) = write_to_note(&target_file, content) {
+                    write_error = Some(e.to_string());
                 }
             }
-        } else {
-            if let Some(parent) = target_file.parent() {
-                let _ = std::fs::create_dir_all(parent);
-            }
-            let _ = std::fs::write(&target_file, content);
+        } else if let Err(e) = write_to_note(&target_file, content) {
+            write_error = Some(e.to_string());
         }
     } else {
         // Nouveau fichier
-        if let Some(parent) = target_file.parent() {
-            let _ = std::fs::create_dir_all(parent);
+        if let Err(e) = write_to_note(&target_file, content) {
+            write_error = Some(e.to_string());
         }
-        let _ = std::fs::write(&target_file, content);
+    }
+
+    // Une erreur disque ne doit plus etre rapportee comme un succes :
+    // la note serait perdue en silence.
+    if let Some(e) = write_error {
+        return MjSaveResult {
+            success: false,
+            error: Some(format!("Écriture de la note impossible : {e}")),
+            path: None,
+            conflict: false,
+            message: String::new(),
+        };
     }
 
     let rel_saved = final_saved_path.strip_prefix(v_base)
@@ -1461,7 +1608,12 @@ async fn handle_mj_read_note(
     let vp_opt = state.current_vault_path.lock().await.clone();
     if let Some(vault_path) = vp_opt {
         let sanitized = crate::commands::addons::sanitize_relative_path(&query.path);
-        let full_path = std::path::Path::new(&vault_path).join(sanitized);
+        // Les fichiers internes (.grimoire/ : comptes joueurs et mots de
+        // passe, config, historique) ne sont pas des notes : lecture refusee.
+        if path_has_internal_segment(&sanitized) {
+            return axum::Json(serde_json::json!({ "success": false, "error": "Fichier interne du coffre" }));
+        }
+        let full_path = std::path::Path::new(&vault_path).join(&sanitized);
 
         // Défense en profondeur : refuser la lecture si le chemin résolu sort
         // du vault (lien symbolique pointant hors du coffre, par exemple).
@@ -1522,12 +1674,13 @@ async fn handle_ws(mut socket: WebSocket, state: std::sync::Arc<ServerInner>) {
     };
 
     // Si un compte existe, vérifier le mot de passe s'il en a un
-    if let Some((_, ref saved)) = matched_account {
+    let mut password_migration: Option<String> = None;
+    if let Some((ref account_key, ref saved)) = matched_account {
         if let Some(ref saved_pwd) = saved.password {
             let sp = saved_pwd.trim();
             if !sp.is_empty() {
                 let provided = password.as_deref().unwrap_or("").trim();
-                if provided != sp {
+                if !player_password_matches(account_key, sp, provided) {
                     let msg = serde_json::to_string(&WsEnvelope {
                         event: "auth_error".into(),
                         data: serde_json::json!({ "message": "Mot de passe incorrect pour ce personnage." }),
@@ -1535,8 +1688,20 @@ async fn handle_ws(mut socket: WebSocket, state: std::sync::Arc<ServerInner>) {
                     let _ = socket.send(Message::Text(msg)).await;
                     return;
                 }
+                // Ancien compte encore en clair : le reecrire hache.
+                if !is_hashed_password(sp) {
+                    password_migration = Some(hash_player_password(account_key, sp));
+                }
             }
         }
+    }
+    if let (Some((ref account_key, _)), Some(hashed)) = (&matched_account, password_migration) {
+        let mut chars = state.saved_characters.lock().await;
+        if let Some(sc) = chars.get_mut(account_key) {
+            sc.password = Some(hashed);
+        }
+        drop(chars);
+        save_characters_to_disk(&state).await;
     }
 
     // Nom canonique (preserve la casse du MJ si le compte existe)
@@ -1557,14 +1722,14 @@ async fn handle_ws(mut socket: WebSocket, state: std::sync::Arc<ServerInner>) {
         });
     }
 
-    // Enregistrer le mot de passe pour les nouveaux joueurs
+    // Enregistrer le mot de passe pour les nouveaux joueurs (hache, jamais en clair)
     {
         let mut chars = state.saved_characters.lock().await;
         if !chars.contains_key(&final_name) && password.is_some() {
             chars.insert(final_name.clone(), SavedCharacter {
                 data: serde_json::Value::Null,
                 path: None,
-                password: password.clone(),
+                password: password.as_ref().map(|p| hash_player_password(&final_name, p)),
             });
         }
     }
@@ -1668,21 +1833,29 @@ async fn handle_player_message(
         "character_update" => {
             let char_data = env.data.clone();
             let mut path = None;
-            {
+            // Nom COURANT du joueur : si le MJ l'a renomme pendant la session,
+            // players contient le nouveau nom alors que cette tache garde
+            // l'ancien — ecrire sous l'ancien recreait le compte supprime,
+            // sans mot de passe.
+            let current_name = {
                 let mut players = state.players.lock().await;
-                if let Some(p) = players.get_mut(player_id) {
-                    p.character = char_data.clone();
-                    path = p.character_path.clone();
+                match players.get_mut(player_id) {
+                    Some(p) => {
+                        p.character = char_data.clone();
+                        path = p.character_path.clone();
+                        p.name.clone()
+                    }
+                    None => player_name.to_string(),
                 }
-            }
+            };
             {
                 let mut chars = state.saved_characters.lock().await;
-                let existing_pwd = chars.get(player_name).and_then(|s| s.password.clone());
-                chars.insert(player_name.to_string(), SavedCharacter { data: char_data.clone(), path: path.clone(), password: existing_pwd });
+                let existing_pwd = chars.get(&current_name).and_then(|s| s.password.clone());
+                chars.insert(current_name.clone(), SavedCharacter { data: char_data.clone(), path: path.clone(), password: existing_pwd });
             }
             save_characters_to_disk(state).await;
             emit_to_gm(state, "player_character_update", serde_json::json!({
-                "id": player_id, "name": player_name, "character": char_data, "path": path
+                "id": player_id, "name": current_name, "character": char_data, "path": path
             })).await;
             broadcast_group_state(state).await;
         }

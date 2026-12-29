@@ -691,7 +691,7 @@ export function switchMapScene(id: string) {
   if (scene.relPath) {
     const vp = getVaultPath();
     if (vp) {
-      readFileBase64(`${vp}/${scene.relPath}`).then(b64 => {
+      readFileBase64(`${vp}/${scene.relPath}`, vp).then(b64 => {
         const ext = scene.relPath!.split('.').pop()?.toLowerCase();
         const mime = (ext === 'jpg' || ext === 'jpeg') ? 'image/jpeg' : (ext === 'webp' ? 'image/webp' : 'image/png');
         const dataUrl = `data:${mime};base64,${b64}`;
@@ -1289,7 +1289,7 @@ export async function loadGmSession(vaultPath: string): Promise<boolean> {
     if (mapRelPath) {
       vttStore.currentMapRelPath = mapRelPath;
       try {
-        const b64 = await readFileBase64(`${vaultPath}/${mapRelPath}`);
+        const b64 = await readFileBase64(`${vaultPath}/${mapRelPath}`, vaultPath);
         const ext = mapRelPath.split('.').pop()?.toLowerCase() ?? 'png';
         const mime = (ext === 'jpg' || ext === 'jpeg') ? 'image/jpeg'
                    : ext === 'webp' ? 'image/webp' : 'image/png';

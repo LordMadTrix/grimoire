@@ -76,8 +76,18 @@ pub async fn transcribe_download_model(app: AppHandle) -> Result<(), String> {
     fs::create_dir_all(&dir).map_err(|e| format!("Création du dossier models : {e}"))?;
     let dest = model_path(&app);
     if dest.is_file() {
-        return Ok(());
+        // Un modele tronque (telechargement interrompu avant ce correctif)
+        // ne doit pas bloquer a vie : en dessous de 10 Mo, il est forcement
+        // incomplet (le plus petit modele vise ~142 Mo) -> on le remplace.
+        let size = fs::metadata(&dest).map(|m| m.len()).unwrap_or(0);
+        if size >= 10_000_000 {
+            return Ok(());
+        }
+        let _ = fs::remove_file(&dest);
     }
+    // Telechargement vers un .part puis renommage : une interruption laisse
+    // un .part orphelin, jamais un faux modele "complet" au chemin final.
+    let part = dest.with_extension("part");
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(900))
@@ -93,20 +103,32 @@ pub async fn transcribe_download_model(app: AppHandle) -> Result<(), String> {
         return Err(format!("Le serveur a renvoyé HTTP {}", res.status()));
     }
     let total = res.content_length().unwrap_or(0);
-    let mut file = fs::File::create(&dest).map_err(|e| format!("Création fichier : {e}"))?;
+    let mut file = fs::File::create(&part).map_err(|e| format!("Création fichier : {e}"))?;
     use futures_util::StreamExt;
     use std::io::Write;
     let mut stream = res.bytes_stream();
     let mut downloaded: u64 = 0;
-    while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(|e| format!("Lecture : {e}"))?;
-        file.write_all(&chunk).map_err(|e| format!("Écriture : {e}"))?;
-        downloaded += chunk.len() as u64;
-        if total > 0 {
-            let _ = app.emit("transcribe-download-progress", (downloaded * 100 / total) as u32);
+    let stream_result: Result<(), String> = async {
+        while let Some(chunk) = stream.next().await {
+            let chunk = chunk.map_err(|e| format!("Lecture : {e}"))?;
+            file.write_all(&chunk).map_err(|e| format!("Écriture : {e}"))?;
+            downloaded += chunk.len() as u64;
+            if total > 0 {
+                let _ = app.emit("transcribe-download-progress", (downloaded * 100 / total) as u32);
+            }
         }
-    }
+        Ok(())
+    }.await;
     drop(file);
+    if let Err(e) = stream_result {
+        let _ = fs::remove_file(&part);
+        return Err(e);
+    }
+    if total > 0 && downloaded != total {
+        let _ = fs::remove_file(&part);
+        return Err(format!("Téléchargement incomplet : {downloaded}/{total} octets"));
+    }
+    fs::rename(&part, &dest).map_err(|e| format!("Renommage du modèle : {e}"))?;
     let _ = app.emit("transcribe-download-progress", 100);
     Ok(())
 }
@@ -132,7 +154,9 @@ pub async fn transcribe_audio(app: AppHandle, audio_path: String, language: Opti
     }
 
     let lang = language.unwrap_or_else(|| "auto".to_string());
-    let output_base = std::env::temp_dir().join(format!("grimoire-whisper-{}", std::process::id()));
+    // Unique par appel (uuid) : un nom fixe par pid faisait se marcher dessus
+    // deux transcriptions simultanees du meme processus.
+    let output_base = std::env::temp_dir().join(format!("grimoire-whisper-{}-{}", std::process::id(), uuid::Uuid::new_v4()));
 
     let bp_for_task = bp.clone();
     let mp_for_task = mp.clone();

@@ -36,7 +36,7 @@
     const vp = getVaultPath();
     if (!vp) return '';
     try {
-      const b64 = await readFileBase64(`${vp}/${path}`);
+      const b64 = await readFileBase64(`${vp}/${path}`, vp);
       const ext = path.split('.').pop()?.toLowerCase() ?? 'png';
       const mime = (ext === 'jpg' || ext === 'jpeg') ? 'image/jpeg' : `image/${ext}`;
       const url = `data:${mime};base64,${b64}`;

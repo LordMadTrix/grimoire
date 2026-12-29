@@ -42,7 +42,7 @@
     if (!vp) return;
     const slot = SLOTS[slotIdx];
     try {
-      const b64 = await readFileBase64(`${vp}/${relativePath}`);
+      const b64 = await readFileBase64(`${vp}/${relativePath}`, vp);
       const ext = relativePath.split('.').pop()?.toLowerCase() ?? 'mp3';
       const mime = ext === 'ogg' ? 'audio/ogg' : ext === 'wav' ? 'audio/wav' : 'audio/mpeg';
       const dataUrl = `data:${mime};base64,${b64}`;

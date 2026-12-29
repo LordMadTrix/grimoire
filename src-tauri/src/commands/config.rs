@@ -59,10 +59,12 @@ pub fn load_game_config(vault_path: String) -> Result<GameConfig, String> {
     let json_path = Path::new(&vault_path).join(".grimoire").join("config").join("game.json");
     if json_path.exists() {
         let content = fs::read_to_string(&json_path).map_err(|e| e.to_string())?;
-        if let Ok(mut cfg) = serde_json::from_str::<GameConfig>(&content) {
-            cfg.sources.push(".grimoire/config/game.json".into());
-            return Ok(cfg);
-        }
+        // Une erreur de parse doit etre signalee : l'avaler retomberait en
+        // silence sur la config par defaut, ecrasee a la prochaine sauvegarde.
+        let mut cfg: GameConfig = serde_json::from_str(&content)
+            .map_err(|e| format!("Fichier .grimoire/config/game.json illisible : {e}"))?;
+        cfg.sources.push(".grimoire/config/game.json".into());
+        return Ok(cfg);
     }
 
     // 2. Scanner tous les .md du vault pour des frontmatters grimoire_type
@@ -77,6 +79,12 @@ pub fn load_game_config(vault_path: String) -> Result<GameConfig, String> {
             .unwrap_or(path)
             .to_string_lossy()
             .to_string();
+        // Exclure les dossiers internes : les snapshots d'historique
+        // (.grimoire/history, .grimoire_backups) contiennent d'anciennes
+        // versions des notes de config et ne doivent pas les ecraser.
+        if rel.replace('\\', "/").split('/').any(|c| c == ".grimoire" || c == ".grimoire_backups") {
+            continue;
+        }
 
         let content = match fs::read_to_string(path) {
             Ok(c) => c,

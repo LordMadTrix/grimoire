@@ -49,6 +49,12 @@ pub fn find_ollama_binary(app_handle: Option<&tauri::AppHandle>) -> Option<std::
             if candidate.is_file() {
                 return Some(candidate);
             }
+            // L'archive Linux officielle contient bin/ollama : extraite dans
+            // bin/, le binaire finit en bin/bin/ollama.
+            let nested = data_dir.join("bin").join("bin").join(bin_name);
+            if nested.is_file() {
+                return Some(nested);
+            }
         }
     }
 
@@ -129,11 +135,18 @@ pub async fn get_active_ollama_host(client: &reqwest::Client) -> Option<String> 
     if n_fallback.unwrap_or(0) > 0 {
         return Some(OLLAMA_FALLBACK_HOST.to_string());
     }
+    let n_last_resort = probe_ollama_host(client, OLLAMA_LAST_RESORT_HOST).await;
+    if n_last_resort.unwrap_or(0) > 0 {
+        return Some(OLLAMA_LAST_RESORT_HOST.to_string());
+    }
     if n_standard.is_some() {
         return Some(OLLAMA_STANDARD_HOST.to_string());
     }
     if n_fallback.is_some() {
         return Some(OLLAMA_FALLBACK_HOST.to_string());
+    }
+    if n_last_resort.is_some() {
+        return Some(OLLAMA_LAST_RESORT_HOST.to_string());
     }
     None
 }
@@ -228,6 +241,12 @@ pub async fn ensure_ollama_running(app_handle: Option<&tauri::AppHandle>, client
     if n_fallback.unwrap_or(0) > 0 {
         return Ok(OLLAMA_FALLBACK_HOST.to_string());
     }
+    // Le port de dernier recours peut deja heberger notre serveur dedie
+    // (lance lors d'un appel precedent) : le sonder avant de respawner.
+    let n_last_resort = probe_ollama_host(client, OLLAMA_LAST_RESORT_HOST).await;
+    if n_last_resort.unwrap_or(0) > 0 {
+        return Ok(OLLAMA_LAST_RESORT_HOST.to_string());
+    }
 
     let bin = find_ollama_binary(app_handle).ok_or_else(|| {
         "Binaire Ollama introuvable. Veuillez installer Ollama sur votre système (https://ollama.com).".to_string()
@@ -274,6 +293,9 @@ pub async fn ensure_ollama_running(app_handle: Option<&tauri::AppHandle>, client
     }
     if n_fallback.is_some() {
         return Ok(OLLAMA_FALLBACK_HOST.to_string());
+    }
+    if n_last_resort.is_some() {
+        return Ok(OLLAMA_LAST_RESORT_HOST.to_string());
     }
 
     Err("Le serveur Ollama a été démarré mais ne répond pas après 15 secondes. Vérifiez vos logs ou lancez 'ollama serve' dans un terminal.".to_string())

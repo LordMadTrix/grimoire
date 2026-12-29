@@ -227,7 +227,9 @@ pub async fn telecharger(app: &AppHandle, id: &str) -> Result<(), String> {
     let (nom, depot, attendu) = CATALOGUE.iter().find(|(n, _, _)| *n == id).ok_or("Modèle inconnu")?;
     let cible = dossier_modeles(app)?.join(format!("{nom}.gguf"));
     if cible.is_file() { return Ok(()); }
-    let partiel = cible.with_extension("part");
+    // .part unique par telechargement : deux telechargements simultanes du
+    // meme modele ne doivent pas entrelacer leurs octets dans un seul fichier.
+    let partiel = cible.with_extension(format!("part-{}", uuid::Uuid::new_v4().simple()));
     let client = reqwest::Client::builder().connect_timeout(Duration::from_secs(20)).read_timeout(Duration::from_secs(60))
         .build().map_err(|e| e.to_string())?;
     let rep = client.get(format!("https://huggingface.co/{depot}/{nom}.gguf")).send().await

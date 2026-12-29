@@ -78,19 +78,22 @@ pub async fn tts_synthesize_neural(
         let temp_file = temp_dir.join(format!("grimoire_tts_{}.mp3", Uuid::new_v4().simple()));
 
         let mut cmd = tokio::process::Command::new(py_bin);
+        // Forme --option=valeur : une valeur negative ("-20%") ou un texte
+        // commencant par "-" serait sinon pris pour un nouvel argument
+        // par argparse et ferait echouer la synthese.
+        let rate_arg = format!("--rate={rate_str}");
+        let pitch_arg = format!("--pitch={pitch_str}");
+        let text_arg = format!("--text={clean_text}");
+        let media_arg = format!("--write-media={}", temp_file.to_string_lossy());
         cmd.args([
             "-m",
             "edge_tts",
             "--voice",
             &voice_id,
-            "--rate",
-            &rate_str,
-            "--pitch",
-            &pitch_str,
-            "--text",
-            clean_text,
-            "--write-media",
-            &temp_file.to_string_lossy(),
+            &rate_arg,
+            &pitch_arg,
+            &text_arg,
+            &media_arg,
         ]);
 
         #[cfg(windows)]
@@ -142,9 +145,13 @@ pub async fn tts_synthesize_neural(
         .body(())
         .map_err(|e| format!("Erreur construction requête WebSocket : {e}"))?;
 
-    let (mut ws_stream, _) = connect_async(request)
-        .await
-        .map_err(|e| format!("Impossible de se connecter au serveur Edge-TTS : {e}"))?;
+    let (mut ws_stream, _) = tokio::time::timeout(
+        std::time::Duration::from_secs(15),
+        connect_async(request),
+    )
+    .await
+    .map_err(|_| "Délai de connexion au serveur Edge-TTS dépassé".to_string())?
+    .map_err(|e| format!("Impossible de se connecter au serveur Edge-TTS : {e}"))?;
 
     let now_iso = Utc::now().to_rfc3339();
 
@@ -193,7 +200,16 @@ pub async fn tts_synthesize_neural(
     // 3. Réception des flux MP3 binaires
     let mut audio_bytes = Vec::new();
 
-    while let Some(msg_res) = ws_stream.next().await {
+    loop {
+        // Timeout de lecture : un flux qui se fige ne doit pas bloquer l'appel.
+        let msg_res = match tokio::time::timeout(
+            std::time::Duration::from_secs(30),
+            ws_stream.next(),
+        ).await {
+            Ok(Some(m)) => m,
+            Ok(None) => break,
+            Err(_) => return Err("Délai de réception du flux Edge-TTS dépassé".into()),
+        };
         match msg_res {
             Ok(Message::Text(txt)) => {
                 if txt.contains("Path:turn.end") {

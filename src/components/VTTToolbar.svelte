@@ -274,7 +274,7 @@
     const vaultPath = getVaultPath();
     if (!vaultPath) return;
     try {
-      const base64 = await readFileBase64(`${vaultPath}/${relativePath}`);
+      const base64 = await readFileBase64(`${vaultPath}/${relativePath}`, vaultPath);
       const ext = relativePath.split('.').pop()?.toLowerCase() ?? 'png';
       const mime = (ext === 'jpg' || ext === 'jpeg') ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
       await emitToPlayerView('show_handout', { type: 'image', content: `data:${mime};base64,${base64}`, title: relativePath.split('/').pop() });
@@ -451,7 +451,7 @@
     if (!vaultPath) return;
     tokenCount++;
     try {
-      const base64 = await readFileBase64(`${vaultPath}/${relativePath}`);
+      const base64 = await readFileBase64(`${vaultPath}/${relativePath}`, vaultPath);
       const ext = relativePath.split('.').pop()?.toLowerCase();
       let mime = 'image/png';
       if (ext === 'jpg' || ext === 'jpeg') mime = 'image/jpeg';
@@ -492,7 +492,7 @@
     const vaultPath = getVaultPath();
     if (!vaultPath) return;
     try {
-      const base64 = await readFileBase64(`${vaultPath}/${relativePath}`);
+      const base64 = await readFileBase64(`${vaultPath}/${relativePath}`, vaultPath);
       const ext = relativePath.split('.').pop()?.toLowerCase();
       let mime = 'image/png';
       if (ext === 'jpg' || ext === 'jpeg') mime = 'image/jpeg';

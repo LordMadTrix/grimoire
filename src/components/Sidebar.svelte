@@ -187,7 +187,7 @@
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     hoverPreview = { entry, imgUrl: '', isMap: entry.path.startsWith('assets/maps/'), x: rect.right + 10, y: rect.top };
     try {
-      const b64 = await readFileBase64(`${vp}/${entry.path}`);
+      const b64 = await readFileBase64(`${vp}/${entry.path}`, vp);
       const ext = entry.extension?.toLowerCase() ?? 'png';
       const mime = (ext === 'jpg' || ext === 'jpeg') ? 'image/jpeg' : `image/${ext}`;
       if (hoverPreview?.entry.path === entry.path)

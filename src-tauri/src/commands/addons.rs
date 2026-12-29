@@ -77,6 +77,10 @@ fn load_registry(app: &AppHandle) -> Result<Vec<InstalledAddon>, String> {
     serde_json::from_str(&data).map_err(|e| e.to_string())
 }
 
+/// Serialise les sequences lecture-modification-ecriture du registre :
+/// deux telechargements concurrents ne doivent pas s'ecraser mutuellement.
+static REGISTRY_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 fn save_registry(app: &AppHandle, registry: &[InstalledAddon]) -> Result<(), String> {
     let path = registry_path(app)?;
     let data = serde_json::to_string_pretty(registry).map_err(|e| e.to_string())?;
@@ -103,6 +107,14 @@ pub fn sanitize_relative_path(path_str: &str) -> PathBuf {
 /// En dev : <project_root>/public/<dest>
 /// En prod : <app_data_dir>/public/<dest> (toujours accessible en écriture sans droits admin)
 pub(crate) fn resolve_public_dir(app: &AppHandle, destination: &str) -> Result<PathBuf, String> {
+    // La destination vient d'un catalogue distant ou de l'UI : l'assainir
+    // comme un nom de fichier relatif (ni absolu, ni ".."), sinon elle
+    // permettrait d'ecrire/lire/supprimer n'importe ou sur le disque.
+    let dest_clean = sanitize_relative_path(destination);
+    if dest_clean.as_os_str().is_empty() {
+        return Err("Destination d'addon invalide".to_string());
+    }
+    let destination = dest_clean.as_path();
     // 1. En mode développement, remonter les ancêtres pour trouver la racine du projet contenant package.json
     if cfg!(debug_assertions) {
         if let Ok(exe) = std::env::current_exe() {
@@ -296,7 +308,7 @@ pub async fn addon_download_file(
 ) -> Result<String, String> {
     let base_dir = if let Some(ref vp) = vault_path {
         if !vp.trim().is_empty() {
-            let v_dest = PathBuf::from(vp).join("assets").join(&destination);
+            let v_dest = PathBuf::from(vp).join("assets").join(sanitize_relative_path(&destination));
             let _ = std::fs::create_dir_all(&v_dest);
             v_dest
         } else {
@@ -305,7 +317,7 @@ pub async fn addon_download_file(
     } else {
         resolve_public_dir(&app, &destination)?
     };
-    
+
     // Déterminer le chemin relatif exact en préservant tous les sous-dossiers
     let target_rel = if let Some(ref p) = rel_path {
         let mut clean_p = p.trim().to_string();
@@ -365,13 +377,16 @@ pub async fn addon_download_file(
         files: vec![rel_str.clone()],
     };
 
-    let mut registry = load_registry(&app).unwrap_or_default();
+    // Une erreur de lecture du registre ne doit JAMAIS le remplacer par un
+    // registre vide : propager l'erreur au lieu de unwrap_or_default().
+    let _reg_guard = REGISTRY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut registry = load_registry(&app)?;
     if let Some(pos) = registry.iter().position(|a| a.id == pack_id) {
         registry[pos] = installed_item;
     } else {
         registry.push(installed_item);
     }
-    let _ = save_registry(&app, &registry);
+    save_registry(&app, &registry)?;
 
     Ok(rel_str)
 }
@@ -393,7 +408,7 @@ pub async fn addon_download_pack(
 
     let base_dir = if let Some(ref vp) = vault_path {
         if !vp.trim().is_empty() {
-            let v_dest = PathBuf::from(vp).join("assets").join(&destination);
+            let v_dest = PathBuf::from(vp).join("assets").join(sanitize_relative_path(&destination));
             let _ = std::fs::create_dir_all(&v_dest);
             v_dest
         } else {
@@ -437,22 +452,30 @@ pub async fn addon_download_pack(
             let _ = std::fs::create_dir_all(parent);
         }
 
-        if !target_path.exists() {
+        // N'enregistrer comme installe que ce qui est reellement sur disque
+        // a la fin : un telechargement ou une ecriture en echec ne doit pas
+        // faire passer le fichier pour present.
+        let mut present = target_path.exists();
+        if !present {
             let is_pdf = file_item.filename.to_lowercase().ends_with(".pdf") || destination == "books";
             if let Ok(bytes) = fetch_google_drive_bytes(&client, &file_item.id, file_item.url.as_deref(), is_pdf).await {
-                let _ = std::fs::write(&target_path, &bytes);
-                if let Some(ref p_dir) = pub_dir {
-                    let pub_target = p_dir.join(&target_rel);
-                    if let Some(p) = pub_target.parent() {
-                        let _ = std::fs::create_dir_all(p);
+                if std::fs::write(&target_path, &bytes).is_ok() {
+                    present = true;
+                    if let Some(ref p_dir) = pub_dir {
+                        let pub_target = p_dir.join(&target_rel);
+                        if let Some(p) = pub_target.parent() {
+                            let _ = std::fs::create_dir_all(p);
+                        }
+                        let _ = std::fs::write(&pub_target, &bytes);
                     }
-                    let _ = std::fs::write(&pub_target, &bytes);
                 }
             }
         }
 
-        let rel_str = target_rel.to_string_lossy().replace('\\', "/");
-        downloaded_files.push(rel_str);
+        if present {
+            let rel_str = target_rel.to_string_lossy().replace('\\', "/");
+            downloaded_files.push(rel_str);
+        }
 
         // Émission de l'événement de progression
         let _ = app.emit("addon://progress", serde_json::json!({
@@ -477,7 +500,8 @@ pub async fn addon_download_pack(
         files: downloaded_files,
     };
 
-    let mut registry = load_registry(&app).unwrap_or_default();
+    let _reg_guard = REGISTRY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut registry = load_registry(&app)?;
     if let Some(pos) = registry.iter().position(|a| a.id == pack_id) {
         registry[pos] = installed.clone();
     } else {
@@ -547,6 +571,7 @@ fn extract_and_register_zip(
         files: extracted_files,
     };
 
+    let _reg_guard = REGISTRY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut registry = load_registry(app)?;
     if let Some(pos) = registry.iter().position(|a| a.id == addon.id) {
         registry[pos] = installed.clone();
@@ -632,6 +657,7 @@ pub async fn addon_install_local_file(
 /// Désinstalle un addon : supprime ses fichiers et retire du registre.
 #[command]
 pub fn addon_uninstall(app: AppHandle, addon_id: String) -> Result<(), String> {
+    let _reg_guard = REGISTRY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut registry = load_registry(&app)?;
     let pos = registry.iter().position(|a| a.id == addon_id)
         .ok_or(format!("Addon '{addon_id}' introuvable dans le registre"))?;

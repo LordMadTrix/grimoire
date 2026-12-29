@@ -59,7 +59,7 @@
 
     // Tentative de streaming natif via l'URL d'asset Tauri si disponible
     if (isTauri()) {
-      fetchBinaryAssetUrl(fullPath)
+      fetchBinaryAssetUrl(fullPath, undefined, isAbsolute ? undefined : (vaultPath || undefined))
         .then(assetUrl => {
           if (src !== targetSrc) return;
           if (assetUrl) {
@@ -75,7 +75,9 @@
   });
 
   function fallbackBase64(fullPath: string, targetSrc: string) {
-    readFileBase64(fullPath)
+    const vp = getVaultPath();
+    const isAbs = /^[a-zA-Z]:[\\/]/.test(fullPath) || fullPath.startsWith('/');
+    readFileBase64(fullPath, isAbs ? undefined : (vp || undefined))
       .then(base64 => {
         if (src !== targetSrc) return;
         const mime = getAudioMime(fullPath);

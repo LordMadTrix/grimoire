@@ -37,7 +37,7 @@
       if (e.type !== 'image' || !e.chemin || apercus[e.chemin] !== undefined) continue;
       const rel = e.chemin;
       apercus[rel] = '';
-      readFileBase64(`${vp}/${rel}`).then(b64 => {
+      readFileBase64(`${vp}/${rel}`, vp).then(b64 => {
         const ext = rel.split('.').pop()?.toLowerCase() ?? 'png';
         apercus[rel] = `data:${ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : `image/${ext}`};base64,${b64}`;
       }).catch(() => {});

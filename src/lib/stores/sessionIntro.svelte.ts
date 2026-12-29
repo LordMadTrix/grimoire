@@ -300,13 +300,13 @@ class SessionIntroStore {
 
     if (isTauri()) {
       try {
-        const assetUrl = await fetchBinaryAssetUrl(fullPath);
+        const assetUrl = await fetchBinaryAssetUrl(fullPath, undefined, isAbsolute ? undefined : (vaultPath || undefined));
         if (assetUrl) return assetUrl;
       } catch {}
     }
 
     try {
-      const b64 = await readFileBase64(fullPath);
+      const b64 = await readFileBase64(fullPath, isAbsolute ? undefined : (vaultPath || undefined));
       const ext = fullPath.split('.').pop()?.toLowerCase();
       const mime = ext === 'wav' ? 'audio/wav' : ext === 'ogg' ? 'audio/ogg' : ext === 'flac' ? 'audio/flac' : 'audio/mpeg';
       return `data:${mime};base64,${b64}`;

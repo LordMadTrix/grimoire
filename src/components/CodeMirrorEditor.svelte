@@ -50,7 +50,7 @@
       img.style.cssText = 'max-width:100%;max-height:280px;border-radius:6px;display:block;margin:4px 0;cursor:default';
       const vp = getVaultPath();
       if (vp) {
-        readFileBase64(`${vp}/${this.path}`).then(b64 => {
+        readFileBase64(`${vp}/${this.path}`, vp).then(b64 => {
           const ext = this.path.split('.').pop()?.toLowerCase() ?? 'png';
           const mime = (ext === 'jpg' || ext === 'jpeg') ? 'image/jpeg' : `image/${ext}`;
           img.src = `data:${mime};base64,${b64}`;

@@ -67,7 +67,7 @@
     const vp = getVaultPath();
     if (vp) {
       const fullPath = vp + '/' + imgPath;
-      readFileBase64(fullPath).then(b64 => {
+      readFileBase64(fullPath, vp).then(b64 => {
         let mime = 'image/png';
         if (b64.startsWith('/9j/')) mime = 'image/jpeg';
         else if (b64.startsWith('iVBORw')) mime = 'image/png';

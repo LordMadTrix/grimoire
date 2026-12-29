@@ -30,8 +30,11 @@ pub async fn list_monitors(app: AppHandle) -> Result<Vec<MonitorInfo>, String> {
         let position = monitor.position();
         let scale_factor = monitor.scale_factor();
         
+        // Comparer position + taille (identite physique), pas le nom :
+        // name() peut etre None ou duplique et marquerait tous les ecrans
+        // comme principaux.
         let is_primary = match &primary {
-            Some(p) => p.name() == monitor.name(),
+            Some(p) => p.position() == monitor.position() && p.size() == monitor.size(),
             None => false,
         };
         
@@ -160,7 +163,8 @@ pub async fn get_player_view_status(app: AppHandle) -> Result<PlayerViewStatus, 
         for (i, m) in monitors.iter().enumerate() {
             let m_pos = m.position();
             let m_size = m.size();
-            if win_pos.x >= m_pos.x && win_pos.x < (m_pos.x + m_size.width as i32) {
+            if win_pos.x >= m_pos.x && win_pos.x < (m_pos.x + m_size.width as i32)
+                && win_pos.y >= m_pos.y && win_pos.y < (m_pos.y + m_size.height as i32) {
                 found_idx = Some(i);
                 break;
             }

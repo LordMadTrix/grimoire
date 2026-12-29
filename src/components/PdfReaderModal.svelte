@@ -5,6 +5,7 @@
   import { ttsReader } from '$lib/stores/ttsReader.svelte';
   import { ambianceStore } from '$lib/stores/ambianceStore.svelte';
   import { readFileBase64, emitToPlayerView, askOllama } from '$lib/api';
+  import { getVaultPath } from '$lib/stores/vault.svelte';
   import { extractTextFromCanvas } from '$lib/services/ocrService';
   import { parseStatblockText, createTokenFromStatblock } from '$lib/services/statblockParser';
   import { extractOrderedTextFromPdfItems, extractTextFromSelectionRect } from '$lib/services/pdfLayoutAnalyzer';
@@ -124,7 +125,7 @@
 
       if (localPath) {
         // Chargement d'un fichier local depuis le Coffre via base64
-        const b64 = await readFileBase64(localPath);
+        const b64 = await readFileBase64(localPath, getVaultPath() || undefined);
         const binaryStr = atob(b64);
         const bytes = new Uint8Array(binaryStr.length);
         for (let i = 0; i < binaryStr.length; i++) {

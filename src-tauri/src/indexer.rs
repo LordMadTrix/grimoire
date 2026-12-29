@@ -9,7 +9,8 @@ static LINK_REGEX: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 static FRONTMATTER_REGEX: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?s)^---\n(.*?)\n---").unwrap()
+    // \r? : les fichiers Windows en CRLF doivent aussi etre reconnus.
+    Regex::new(r"(?s)^---\r?\n(.*?)\r?\n---").unwrap()
 });
 
 /// Initialise la base SQLite avec les tables FTS5 et liens
@@ -68,12 +69,6 @@ pub fn reindex_vault(vault_path: &Path, db: &Connection) -> Result<usize, Box<dy
             .filter(|e| {
                 e.path().extension().is_some_and(|ext| ext == "md")
             })
-            // Skip hidden directories
-            .filter(|e| {
-                !e.path()
-                    .components()
-                    .any(|c| c.as_os_str().to_string_lossy().starts_with('.'))
-            })
         {
             // Un fichier illisible (encodage non-UTF8, verrouillé, permission refusée) ne doit
             // pas faire échouer toute la ré-indexation
@@ -84,10 +79,17 @@ pub fn reindex_vault(vault_path: &Path, db: &Connection) -> Result<usize, Box<dy
                     continue;
                 }
             };
+            // Chemin relatif normalise en '/' (comme index_single_file et
+            // remove_from_index) : sans cela, Windows desynchronise l'index.
             let rel_path = match entry.path().strip_prefix(vault_path) {
-                Ok(p) => p.to_string_lossy().to_string(),
+                Ok(p) => p.to_string_lossy().replace('\\', "/"),
                 Err(_) => continue,
             };
+            // Dossiers caches : juges sur le chemin RELATIF au vault, pas sur
+            // le chemin absolu (un ancetre du vault peut commencer par '.').
+            if rel_path.split('/').any(|c| c.starts_with('.')) {
+                continue;
+            }
 
             // Extraire le frontmatter YAML
             let (title, entity_type, tags, body) = parse_frontmatter(&content, &rel_path);
@@ -197,6 +199,20 @@ pub fn index_single_file(db: &Connection, rel_path: &str, content: &str) -> Resu
         }
     }
 
+    Ok(())
+}
+
+/// Supprime de l'index toutes les notes situees sous un prefixe de dossier
+/// (suppression ou renommage d'un dossier entier).
+pub fn remove_index_prefix(db: &Connection, rel_prefix: &str) -> Result<(), rusqlite::Error> {
+    let clean = rel_prefix.replace('\\', "/");
+    let prefix = clean.trim_end_matches('/');
+    if prefix.is_empty() {
+        return Ok(());
+    }
+    let like = format!("{prefix}/%");
+    db.execute("DELETE FROM entities WHERE path LIKE ?1", params![like])?;
+    db.execute("DELETE FROM links WHERE source_path LIKE ?1", params![like])?;
     Ok(())
 }
 
