@@ -97,4 +97,55 @@ for OLD in "${!RENAMES[@]}"; do
   fi
 done
 
+# Mettre à jour les URLs dans latest.json si présent sur la release
+LATEST_ID=$(asset_id "latest.json")
+if [ -n "$LATEST_ID" ]; then
+  TMP_LATEST=$(mktemp)
+  LATEST_DL_URL=$(printf '%s' "$RELEASE_JSON" | node -e '
+    let d = "";
+    process.stdin.on("data", c => d += c).on("end", () => {
+      const a = JSON.parse(d).assets.find(x => x.name === "latest.json");
+      console.log(a ? a.browser_download_url : "");
+    });
+  ')
+  if [ -n "$LATEST_DL_URL" ] && curl -sSfL "$LATEST_DL_URL" -o "$TMP_LATEST"; then
+    CHANGED=$(node -e '
+      const fs = require("fs");
+      const v = process.argv[1];
+      const file = process.argv[2];
+      let content = fs.readFileSync(file, "utf8");
+      const before = content;
+      const map = [
+        [`Grimoire_${v}_x64-setup.exe`, `Grimoire_V${v}_X86.exe`],
+        [`Grimoire_${v}_x64_en-US.msi`, `Grimoire_V${v}_X86.msi`],
+        [`Grimoire_${v}_amd64.AppImage`, `Grimoire_V${v}_X86.AppImage`],
+        [`Grimoire_${v}_amd64.deb`, `Grimoire_V${v}_X86.deb`],
+        [`Grimoire-${v}-1.x86_64.rpm`, `Grimoire_V${v}_X86.rpm`],
+        [`Grimoire_${v}_aarch64.dmg`, `Grimoire_V${v}_X86.dmg`]
+      ];
+      for (const [o, n] of map) content = content.split(o).join(n);
+      if (content !== before) {
+        fs.writeFileSync(file, content);
+        console.log("1");
+      } else {
+        console.log("0");
+      }
+    ' "$VERSION" "$TMP_LATEST")
+    if [ "$CHANGED" = "1" ]; then
+      UPLOAD_URL=$(printf '%s' "$RELEASE_JSON" | node -e '
+        let d = "";
+        process.stdin.on("data", c => d += c).on("end", () => {
+          console.log((JSON.parse(d).upload_url || "").replace(/\{.*\}/, ""));
+        });
+      ')
+      curl -sSf -X DELETE "${API_HEADERS[@]}" "$API_BASE/repos/$REPO/releases/assets/$LATEST_ID" >/dev/null
+      curl -sSf -X POST "${API_HEADERS[@]}" -H "Content-Type: application/json" \
+        --data-binary @"$TMP_LATEST" \
+        "$UPLOAD_URL?name=latest.json" >/dev/null
+      echo "✅ latest.json mis à jour avec les noms normalisés"
+    fi
+  fi
+  rm -f "$TMP_LATEST"
+fi
+
 echo "🎯 Terminé : $RENAMED renommé(s), $SKIPPED ignoré(s)."
