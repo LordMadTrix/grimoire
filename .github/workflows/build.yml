@@ -127,9 +127,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          # normalize-release-assets.sh le renomme en Grimoire_Compagnon_V<version>.apk
           files: |
-            player-companion/android/app/build/outputs/apk/release/app-release.apk
             player-companion/android/app/build/outputs/apk/release/Grimoire_Compagnon.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

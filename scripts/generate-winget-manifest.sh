@@ -22,7 +22,6 @@ echo "🧙 Génération du manifest WinGet pour Grimoire v$VERSION..."
 mkdir -p "$OUTPUT_DIR"
 
 EXE_URL="https://github.com/$REPO/releases/download/v$VERSION/Grimoire_V${VERSION}_X86.exe"
-MSI_URL="https://github.com/$REPO/releases/download/v$VERSION/Grimoire_V${VERSION}_X86.msi"
 
 get_sha256() {
   local url="$1"
@@ -37,9 +36,8 @@ get_sha256() {
   fi
 }
 
-echo "📥 Récupération des empreintes SHA256 des installateurs Windows..."
+echo "📥 Récupération de l'empreinte SHA256 de l'installateur Windows..."
 EXE_SHA=$(get_sha256 "$EXE_URL")
-MSI_SHA=$(get_sha256 "$MSI_URL")
 
 # 1. Version Manifest
 cat <<YAML > "$OUTPUT_DIR/$IDENTIFIER.yaml"
@@ -75,10 +73,6 @@ Installers:
     InstallerType: inno
     InstallerUrl: $EXE_URL
     InstallerSha256: $EXE_SHA
-  - Architecture: x64
-    InstallerType: wix
-    InstallerUrl: $MSI_URL
-    InstallerSha256: $MSI_SHA
 ManifestType: installer
 ManifestVersion: 1.6.0
 YAML
