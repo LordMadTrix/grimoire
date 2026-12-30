@@ -1857,6 +1857,16 @@ async function scanQRNative() {
       BS.installGoogleBarcodeScannerModule().catch(() => {});
       return false; // en attendant : scanner caméra intégré
     }
+    if (BS.checkPermissions) {
+      const perm = await BS.checkPermissions();
+      if (perm && perm.camera !== 'granted' && BS.requestPermissions) {
+        const req = await BS.requestPermissions();
+        if (req && req.camera !== 'granted') {
+          showToast('📷', 'Permission requise', 'Autorisez l’accès à la caméra pour scanner le QR Code.', 'warn', 4000);
+          return true;
+        }
+      }
+    }
     const res = await BS.scan({ formats: ['QR_CODE'] });
     const code = res && res.barcodes && res.barcodes[0];
     if (code && code.rawValue) handleScannedQR(code.rawValue);
@@ -3122,10 +3132,10 @@ async function relocateTableByName() {
 
 
 // ── Détection d'une nouvelle version de l'APK ──────────────────────────
-// `0.8.28` est remplacé par la vraie version (package.json)
+// `0.8.31` est remplacé par la vraie version (package.json)
 // par scripts/sync-companion.mjs lors de la construction de l'APK. Servie par
 // le PC (navigateur), la page garde le marqueur et ne vérifie rien.
-const APK_VERSION = '0.8.28';
+const APK_VERSION = '0.8.31';
 const RELEASES_API = 'https://api.github.com/repos/LordMadTrix/grimoire/releases/latest';
 
 function isEmbeddedApk() {
@@ -3156,8 +3166,8 @@ function showApkUpdateBanner(version, url) {
   dl.type = 'button';
   dl.textContent = '⬇️ Télécharger';
   dl.style.cssText = 'padding:8px 12px;border-radius:8px;border:1px solid #e5a853;background:rgba(229,168,83,0.2);color:#fbbf24;font-weight:700';
-  // Capacitor ouvre les URL externes dans le navigateur du téléphone
-  dl.onclick = () => { location.href = url; };
+  // Capacitor ouvre les URL externes dans le navigateur du téléphone via window.open('_blank')
+  dl.onclick = () => { window.open(url, '_blank', 'noopener,noreferrer'); };
   const close = document.createElement('button');
   close.type = 'button';
   close.textContent = '✕';
@@ -4541,8 +4551,8 @@ if (!localStorage.getItem('grimoire_server_addr') && (location.hostname === 'loc
 checkApkUpdate();
 setupAndroidBackButton();
 
-// PWA Service Worker (pour fonctionnement 100% hors-ligne)
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+// PWA Service Worker (uniquement en mode navigateur web, inutile dans l'APK embarqué)
+if ('serviceWorker' in navigator && !isEmbeddedApk() && (location.protocol === 'https:' || location.protocol === 'http:')) {
   navigator.serviceWorker.register('/sw.js').catch(e => console.warn('PWA SW error:', e));
 }
 </script>
