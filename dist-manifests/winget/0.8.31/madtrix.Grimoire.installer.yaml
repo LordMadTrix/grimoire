@@ -17,10 +17,6 @@ Installers:
   - Architecture: x64
     InstallerType: inno
     InstallerUrl: https://github.com/LordMadTrix/grimoire/releases/download/v0.8.31/Grimoire_V0.8.31_X86.exe
-    InstallerSha256: SHA256_A_REMPLIR_APRES_RELEASE
-  - Architecture: x64
-    InstallerType: wix
-    InstallerUrl: https://github.com/LordMadTrix/grimoire/releases/download/v0.8.31/Grimoire_V0.8.31_X86.msi
-    InstallerSha256: SHA256_A_REMPLIR_APRES_RELEASE
+    InstallerSha256: 16eb39f3bedb1c8c7c8cc3e9d313201cc16421ed907b5028892bebe3fdcc629a
 ManifestType: installer
 ManifestVersion: 1.6.0
