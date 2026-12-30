@@ -1,6 +1,6 @@
 {
-  "version": "0.8.28",
-  "changelog": "Version 0.8.28 : lanceur rapide (Ctrl+Espace) avec Focus qui ouvrent un groupe d'outils ; fenêtres d'outils libres qu'on déplace et garde ouvertes ensemble ; suivi de combat avec ajout depuis le bestiaire, initiative PJ/PNJ et lecture du récit ; séparer le groupe ; générateur de boutique ; carnet de séance.",
-  "download_url": "https://github.com/LordMadTrix/grimoire/releases/tag/v0.8.28",
-  "release_date": "2026-12-09"
+  "version": "0.8.31",
+  "changelog": "Version 0.8.31 : lazy-loading frontend (bundle allégé), 0 avertissement Svelte/Rust, CI automatisée et signature de mise à jour corrigée.",
+  "download_url": "https://github.com/LordMadTrix/grimoire/releases/tag/v0.8.31",
+  "release_date": "2026-12-30"
 }

@@ -176,18 +176,30 @@ jobs:
           bash scripts/generate-winget-manifest.sh "$VERSION"
           bash scripts/normalize-release-assets.sh "$VERSION"   # vérification idempotence
 
-      - name: commit manifests
+      - name: commit manifests and update.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           VERSION="${GITHUB_REF_NAME#v}"
-          git add dist-manifests/winget
+          node -e "
+            const fs = require('fs');
+            const v = process.argv[1];
+            const data = JSON.parse(fs.readFileSync('update.json', 'utf8'));
+            data.version = v;
+            data.download_url = 'https://github.com/LordMadTrix/grimoire/releases/tag/v' + v;
+            data.release_date = new Date().toISOString().slice(0, 10);
+            if (!String(data.changelog || '').includes(v)) {
+              data.changelog = 'Version ' + v + ' disponible sur GitHub Releases.';
+            }
+            fs.writeFileSync('update.json', JSON.stringify(data, null, 2) + '\n');
+          " "$VERSION"
+          git add dist-manifests/winget update.json
           if git diff --cached --quiet; then
             echo "Aucun changement de manifest — rien à committer."
           else
-            git commit -m "chore(manifest): manifests winget v$VERSION (CI)"
+            git commit -m "chore(manifest): manifests winget et update.json v$VERSION (CI)"
             # main a pu avancer pendant le build : on se remet à jour avant de pousser
             git pull --rebase "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main
             git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main || echo "Push skipped or branch protected."
