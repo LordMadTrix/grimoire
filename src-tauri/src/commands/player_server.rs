@@ -15,11 +15,15 @@ use std::{collections::{HashMap, HashSet}, net::SocketAddr, sync::OnceLock};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{broadcast, Mutex};
 use tokio::time::{timeout, Duration};
+#[path = "live_map.rs"]
+mod live_map;
+use live_map::LiveMap;
 
 // ── Shared state ──────────────────────────────────────────────────────────────
 
 pub struct ServerInner {
     pub broadcast_tx: broadcast::Sender<String>,
+    live_map: LiveMap,
     pub players: Mutex<HashMap<String, PlayerInfo>>,
     pub shutdown_tx: Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
     pub port: Mutex<Option<u16>>,
@@ -187,6 +191,7 @@ async fn switch_campaign(state: &std::sync::Arc<ServerInner>, vault_path: String
         let mut vault = state.current_vault_path.lock().await;
         // Même campagne, ou première ouverture : simple chargement plus bas.
         let changes = if vault.as_ref().is_some_and(|old| *old != vault_path) {
+            state.live_map.reset();
             let mut chars = state.saved_characters.lock().await;
             let mut players = state.players.lock().await;
             let changes = replace_campaign(&mut chars, &mut players, read_accounts(&vault_path));
@@ -239,10 +244,14 @@ async fn save_characters_to_disk(state: &std::sync::Arc<ServerInner>) {
 static SERVER: OnceLock<std::sync::Arc<ServerInner>> = OnceLock::new();
 
 fn get_server() -> &'static std::sync::Arc<ServerInner> {
-    SERVER.get_or_init(|| {
+    SERVER.get_or_init(new_server)
+}
+
+fn new_server() -> std::sync::Arc<ServerInner> {
         let (tx, _) = broadcast::channel(256);
         std::sync::Arc::new(ServerInner {
             broadcast_tx: tx,
+            live_map: LiveMap::new(),
             players: Mutex::new(HashMap::new()),
             shutdown_tx: Mutex::new(None),
             port: Mutex::new(None),
@@ -253,7 +262,6 @@ fn get_server() -> &'static std::sync::Arc<ServerInner> {
             seen_players: Mutex::new(HashSet::new()),
             unicast_tx: Mutex::new(HashMap::new()),
         })
-    })
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -359,6 +367,7 @@ pub async fn start_player_server(
     // before the sleep and before re-locking shutdown_tx later.
     let had_previous = {
         let mut shutdown = srv.shutdown_tx.lock().await;
+        srv.live_map.reset();
         if let Some(tx) = shutdown.take() { let _ = tx.send(()); true } else { false }
     };
     if had_previous {
@@ -382,6 +391,7 @@ pub async fn start_player_server(
         .route("/", get(serve_player_app))
         .route("/manifest.webmanifest", get(serve_manifest))
         .route("/sw.js", get(serve_sw))
+        .route("/portrait-tokens.json", get(super::player_portraits::serve_catalog))
         .route("/icon.svg", get(serve_icon))
         .route("/icon-192.png", get(serve_icon_192))
         .route("/icon-512.png", get(serve_icon_512))
@@ -431,6 +441,7 @@ pub async fn start_player_server(
 pub async fn stop_player_server() -> Result<(), String> {
     let srv = get_server();
     let mut shutdown = srv.shutdown_tx.lock().await;
+    srv.live_map.reset();
     if let Some(tx) = shutdown.take() {
         let _ = tx.send(());
     }
@@ -810,13 +821,31 @@ pub async fn assign_character(player_id: String, path: String, character: serde_
 #[tauri::command]
 pub async fn push_map_snapshot(img_data: String) -> Result<(), String> {
     let srv = get_server();
-    let msg = serde_json::to_string(&WsEnvelope {
-        event: "map_snapshot".into(),
-        data: serde_json::json!({ "image_data": img_data }),
-    }).map_err(|e| e.to_string())?;
-    
-    let _ = srv.broadcast_tx.send(msg);
-    Ok(())
+    let running = srv.shutdown_tx.lock().await;
+    if running.is_none() { return Err("Le Hub Mobile n'est pas démarré.".into()); }
+    srv.live_map.manual(img_data)
+}
+
+#[tauri::command]
+pub async fn start_live_map(vault_path: String) -> Result<String, String> {
+    let srv = get_server();
+    let running = srv.shutdown_tx.lock().await;
+    if running.is_none() { return Err("Démarrez le Hub Mobile.".into()); }
+    let vault = srv.current_vault_path.lock().await;
+    if vault.as_deref() != Some(vault_path.as_str()) || vault_path.is_empty() {
+        return Err("La campagne mobile n'est pas encore prête.".into());
+    }
+    Ok(srv.live_map.start())
+}
+
+#[tauri::command]
+pub async fn update_live_map(lease: String, mode: String, map_key: Option<String>, img_data: Option<String>) -> Result<(), String> {
+    get_server().live_map.update(&lease, &mode, map_key, img_data)
+}
+
+#[tauri::command]
+pub async fn pause_live_map(lease: String) -> Result<(), String> {
+    get_server().live_map.pause(&lease)
 }
 
 #[tauri::command]
@@ -1745,7 +1774,7 @@ async fn handle_ws(mut socket: WebSocket, state: std::sync::Arc<ServerInner>) {
     // Send welcome
     let welcome = serde_json::to_string(&WsEnvelope {
         event: "welcome".into(),
-        data: serde_json::json!({ "id": player_id, "name": final_name }),
+        data: serde_json::json!({ "id": player_id, "name": final_name, "heartbeat": true }),
     }).unwrap_or_default();
     let _ = socket.send(Message::Text(welcome)).await;
 
@@ -1778,9 +1807,23 @@ async fn handle_ws(mut socket: WebSocket, state: std::sync::Arc<ServerInner>) {
         let _ = socket.send(Message::Text(msg)).await;
     }
 
+    // La carte n'utilise pas broadcast_tx : watch ne garde que le dernier
+    // aperçu, et un joueur qui rejoint reçoit l'état le plus récent.
+    let mut map_rx = state.live_map.subscribe();
+    if !live_map::send_latest(&mut socket, &mut map_rx).await {
+        state.players.lock().await.remove(&player_id);
+        state.unicast_tx.lock().await.remove(&player_id);
+        broadcast_group_state(&state).await;
+        return;
+    }
+
     // Main loop
     loop {
         tokio::select! {
+            changed = map_rx.changed() => {
+                if changed.is_err() { break; }
+                if !live_map::send_latest(&mut socket, &mut map_rx).await { break; }
+            }
             // Broadcast from server → player
             msg = rx.recv() => {
                 match msg {
@@ -1830,6 +1873,14 @@ async fn handle_player_message(
     env: WsEnvelope,
 ) {
     match env.event.as_str() {
+        // Réponse ciblée aux Compagnons récents. Aucun changement de fiche.
+        "client_ping" => {
+            if let Ok(msg) = serde_json::to_string(&WsEnvelope {
+                event: "client_pong".into(), data: serde_json::json!({})
+            }) {
+                send_to_player(state, player_id, msg).await;
+            }
+        }
         "character_update" => {
             let char_data = env.data.clone();
             let mut path = None;
@@ -2013,16 +2064,24 @@ async fn handle_player_message(
             })).await;
         }
         "spawn_token" => {
-            // Get current character image if any
-            let mut img = None;
-            {
+            // Même identité canonique et même fiche que la mise à jour précédente.
+            let (name, character) = {
                 let players = state.players.lock().await;
-                if let Some(p) = players.get(player_id) {
-                    img = p.character.get("portrait").and_then(|v| v.as_str()).map(|s| s.to_string());
+                match players.get(player_id) {
+                    Some(p) => (p.name.clone(), p.character.clone()),
+                    None => return,
                 }
-            }
+            };
+            let image = ["portrait","imageUrl","avatar"].iter().find_map(|k|
+                character.get(*k).and_then(|v| v.as_str()).filter(|s| !s.is_empty()));
             emit_to_gm(state, "player_spawn_token", serde_json::json!({
-                "id": player_id, "name": player_name, "image": img
+                "id": player_id, "name": name, "image": image,
+                "character": {
+                    "nom": character.get("nom"),
+                    "portrait": image,
+                    "hp": character.get("hp").or_else(|| character.get("bless")),
+                    "maxhp": character.get("maxhp").or_else(|| character.pointer("/profil/act/b"))
+                }
             })).await;
         }
         "poll_vote" => {
@@ -2209,5 +2268,80 @@ mod campaign_tests {
         assert_eq!(players["Ana"].character["nom"], "Ana B");
         assert!(players["Bo"].character.is_null() && players["Bo"].conditions.is_empty());
         assert!(players["Cy"].character.is_null());
+    }
+}
+
+// Le test réseau complet est exécuté sur Linux/macOS ; sous Windows, le
+// harnais Tauri lie des DLL système qui empêchent son exécution (0xc0000139).
+#[cfg(all(test, not(target_os = "windows")))]
+mod live_map_websocket_tests {
+    use super::*;
+    use futures_util::StreamExt;
+    use tokio_tungstenite::{client_async, tungstenite::Message as ClientMessage, WebSocketStream};
+    use tokio::net::TcpStream;
+    type Client = WebSocketStream<TcpStream>;
+
+    async fn receive(client: &mut Client, name: &str) -> serde_json::Value {
+        timeout(Duration::from_secs(5), async {
+            loop {
+                let msg = client.next().await.expect("socket fermée").expect("lecture WS");
+                if let ClientMessage::Text(text) = msg {
+                    let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
+                    if parsed["event"] == name { return parsed["data"].clone(); }
+                }
+            }
+        }).await.expect("événement WS attendu")
+    }
+    async fn join(url: &str, _name: &str) -> Client {
+        let addr = url.strip_prefix("ws://").unwrap().split('/').next().unwrap();
+        let stream = TcpStream::connect(addr).await.unwrap();
+        let (client, _) = client_async(url, stream).await.unwrap();
+        client
+    }
+
+    #[tokio::test]
+    async fn websocket_live_map_latest_pause_and_reset() {
+        // Serveur jetable sur boucle locale ; aucune fiche ni campagne réelle.
+        let state = new_server();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://{}/ws", listener.local_addr().unwrap());
+        async fn map_socket(ws: WebSocketUpgrade, State(state): State<std::sync::Arc<ServerInner>>) -> impl IntoResponse {
+            ws.on_upgrade(move |mut socket| async move {
+                // Transport de carte identique à la boucle réelle après authentification.
+                let mut rx = state.live_map.subscribe();
+                if !live_map::send_latest(&mut socket, &mut rx).await { return; }
+                loop {
+                    tokio::select! {
+                        changed = rx.changed() => {
+                            if changed.is_err() || !live_map::send_latest(&mut socket, &mut rx).await { break; }
+                        }
+                        msg = socket.recv() => { if msg.is_none() || matches!(msg, Some(Ok(Message::Close(_)))) { break; } }
+                    }
+                }
+            })
+        }
+        let router = Router::new().route("/ws", get(map_socket)).with_state(state.clone());
+        let task = tokio::spawn(async move { axum::serve(listener, router).await.unwrap(); });
+        let mut a = join(&url, "Test A").await;
+        assert_eq!(receive(&mut a,"map_live_state").await["state"],"off");
+        let lease = state.live_map.start();
+        assert_eq!(receive(&mut a,"map_live_state").await["state"],"waiting");
+        state.live_map.update(&lease,"frame",Some("scene-a".into()),Some("data:image/png;base64,AAAA".into())).unwrap();
+        let first = receive(&mut a,"map_snapshot").await;
+        assert_eq!(first["live"],true);
+        assert_eq!(first["map_key"],"scene-a");
+        state.live_map.update(&lease,"frame",Some("scene-a".into()),Some("data:image/png;base64,BBBB".into())).unwrap();
+        let mut b = join(&url,"Test B").await;
+        assert_eq!(receive(&mut b,"map_snapshot").await["image_data"],"data:image/png;base64,BBBB");
+        assert_eq!(receive(&mut a,"map_snapshot").await["image_data"],"data:image/png;base64,BBBB");
+        state.live_map.pause(&lease).unwrap();
+        assert_eq!(receive(&mut a,"map_live_state").await["state"],"paused");
+        assert_eq!(receive(&mut b,"map_live_state").await["state"],"paused");
+        state.live_map.reset();
+        assert_eq!(receive(&mut a,"map_live_state").await["clear"],true);
+        assert_eq!(receive(&mut b,"map_live_state").await["clear"],true);
+        assert!(state.live_map.update(&lease,"frame",Some("scene-a".into()),Some("data:image/png;base64,AAAA".into())).is_err());
+        let _ = a.close(None).await; let _ = b.close(None).await;
+        task.abort();
     }
 }

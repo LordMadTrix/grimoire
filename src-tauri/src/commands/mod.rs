@@ -11,3 +11,4 @@ pub mod campaign;
 pub mod transcribe;
 pub mod moteur;
 pub mod diffusion;
+pub mod player_portraits;

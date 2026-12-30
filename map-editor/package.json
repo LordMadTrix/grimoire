@@ -9,6 +9,7 @@
     "prebuild": "node ../scripts/generate-stamps-catalog.mjs",
     "build": "vite build",
     "preview": "vite preview",
+    "precheck": "node ../scripts/generate-stamps-catalog.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json"
   },
   "dependencies": {

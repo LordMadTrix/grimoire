@@ -11,6 +11,10 @@
   import { getVaultPath, getVaultTree, setActiveFile } from '$lib/stores/vault.svelte';
   import { vttStore, replaceGmToken, addGmToken, updateGmToken, startPlayerPlacement, type Token } from '$lib/stores/vtt.svelte';
   import { notifStore } from '$lib/stores/notifications.svelte';
+  import { captureMobileMapSnapshot } from '$lib/vtt/mobileSnapshot';
+  import { liveMapStore } from '$lib/vtt/liveMap.svelte';
+  import { findLinkedPlayerToken, playerPortrait } from '$lib/vtt/playerTokenSync';
+  import LiveMapButton from './LiveMapButton.svelte';
   import { parseCharacterMd, type ParsedCharacterData } from '$lib/services/characterParser';
   import CelestialArtPickerModal from './CelestialArtPickerModal.svelte';
   import { synthesizeNeuralSpeech } from '$lib/services/edgeTts';
@@ -208,7 +212,7 @@
       tokenSize: tSize,
       visionRange: token?.visionRange ?? 0,
       character_path: acc.character_path || '',
-      imageUrl: c.imageUrl || c.avatar || c.portrait || token?.imageUrl || ''
+      imageUrl: playerPortrait(c) || token?.imageUrl || ''
     };
   }
 
@@ -233,7 +237,8 @@
         visionRange: quickEditForm.visionRange || 0,
         isEnemy: false,
         visible: true,
-        playerId: quickEditAccount.name
+        playerId: quickEditAccount.player_id || quickEditAccount.name,
+        playerAccountName: quickEditAccount.name
       });
       notifStore.add('🧙‍♂️', quickEditAccount.name, 'Pion posé sur la carte VTT !', 'success', 2500);
     }
@@ -261,7 +266,9 @@
       fortune: quickEditForm.fortune,
       resilience: quickEditForm.resilience,
       resolution: quickEditForm.resolution,
-      imageUrl: quickEditForm.imageUrl || null
+      portrait: quickEditForm.imageUrl || null,
+      imageUrl: quickEditForm.imageUrl || null,
+      avatar: quickEditForm.imageUrl || null
     };
     if (!updatedChar.profil) updatedChar.profil = { act: {}, init: {} };
     if (!updatedChar.profil.act) updatedChar.profil.act = {};
@@ -561,11 +568,8 @@
   }
 
   // ── Helpers Joueurs & Tokens ───────────────────────────────────
-  function getPlayerToken(p: { id?: string; name: string }): Token | undefined {
-    return vttStore.tokens.find(t => 
-      (p.id && t.playerId === p.id) || 
-      (t.name.toLowerCase().trim() === p.name.toLowerCase().trim())
-    );
+  function getPlayerToken(p: { id?: string; player_id?: string | null; name: string }): Token | undefined {
+    return findLinkedPlayerToken(vttStore.tokens,{id:p.player_id||p.id,name:p.name});
   }
 
   function isTokenOnMap(p: { id?: string; name: string }): boolean {
@@ -836,7 +840,7 @@
     } : { hp: 10, maxHp: 10 };
 
     const pid = p.id || p.player_id || p.name;
-    const img = p.character?.imageUrl || p.character?.avatar || p.character?.portrait;
+    const img = playerPortrait(p.character);
 
     startPlayerPlacement({
       id: pid,
@@ -855,9 +859,9 @@
     } : { hp: 10, maxHp: 10 };
 
     const pid = p.id || p.player_id || p.name;
-    const img = p.character?.imageUrl || p.character?.avatar || p.character?.portrait;
+    const img = playerPortrait(p.character);
 
-    const existing = vttStore.tokens.find(t => t.playerId === pid || t.name.toLowerCase() === p.name.toLowerCase());
+    const existing = findLinkedPlayerToken(vttStore.tokens,{id:pid,name:p.name});
     if (existing) {
       updateGmToken(existing.id, Math.round(vttStore.cameraCenter.x), Math.round(vttStore.cameraCenter.y));
       notifStore.add('🧙‍♂️', p.name, 'Token déplacé au centre de votre vue', 'success', 2500);
@@ -877,7 +881,8 @@
       visionRange: 0,
       isEnemy: false,
       visible: true,
-      playerId: pid
+      playerId: pid,
+      playerAccountName: p.name
     });
     notifStore.add('🧙‍♂️', p.name, 'Token posé au centre de la vue !', 'success', 2500);
   }
@@ -894,14 +899,12 @@
 
   async function pushMap() {
     try {
-      const canvas = document.querySelector('canvas');
-      if (canvas) {
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
-        await pushMapSnapshot(dataUrl);
-        notifStore.add('🗺️', 'Table Virtuelle', 'Aperçu de la carte envoyé aux joueurs !', 'success', 3000);
-      }
+      const dataUrl = captureMobileMapSnapshot();
+      await pushMapSnapshot(dataUrl);
+      notifStore.add('🗺️', 'Table Virtuelle', 'Aperçu joueur envoyé !', 'success', 3000);
     } catch (err) {
-      console.error('Push map error:', err);
+      notifStore.add('🗺️', 'Carte non envoyée', err instanceof Error ? err.message : String(err), 'danger', 5000);
+      console.error('Envoi de la carte joueur impossible :', err);
     }
   }
 
@@ -992,7 +995,8 @@
         </div>
 
         <div class="dock-header-actions">
-          <button class="icon-btn" onclick={pushMap} title="Pousser l'aperçu de la carte aux mobiles">🗺️</button>
+          <LiveMapButton compact />
+          <button class="icon-btn" disabled={liveMapStore.active || liveMapStore.busy} onclick={pushMap} title="Pousser l'aperçu de la carte aux mobiles">🗺️</button>
           <button class="icon-btn" onclick={refreshData} title="Actualiser" disabled={isRefreshing}>
             <span class:spinning={isRefreshing}>🔄</span>
           </button>
@@ -1064,7 +1068,7 @@
                             name: p.name,
                             hp: hpData.hp,
                             maxHp: hpData.maxHp,
-                            imageUrl: p.character?.imageUrl || p.character?.avatar || p.character?.portrait
+                            imageUrl: playerPortrait(p.character)
                           });
                           e.dataTransfer.setData('vtt/player-token', dataStr);
                           e.dataTransfer.setData('text/plain', dataStr);
@@ -1073,8 +1077,8 @@
                       }}
                     >
                       <div class="avatar-circle" style="background-color: hsl({(p.name.length * 75) % 360}, 65%, 40%)">
-                        {#if p.character?.imageUrl || p.character?.avatar || p.character?.portrait}
-                          <img src={p.character.imageUrl || p.character.avatar || p.character.portrait} alt={p.name} class="avatar-img-fit" />
+                        {#if playerPortrait(p.character)}
+                          <img src={playerPortrait(p.character)} alt={p.name} class="avatar-img-fit" />
                         {:else}
                           {p.name.charAt(0).toUpperCase()}
                         {/if}

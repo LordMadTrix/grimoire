@@ -14,6 +14,7 @@
   } from '$lib/api';
   import { vttStore, addGmToken, updateGmToken, startPlayerPlacement, cancelPlayerPlacement } from '$lib/stores/vtt.svelte';
   import { notifStore } from '$lib/stores/notifications.svelte';
+  import { findLinkedPlayerToken, playerPortrait } from '$lib/vtt/playerTokenSync';
   import { getGameConfig } from '$lib/stores/gameConfig.svelte';
   import { getVaultPath, setVaultTree, setActiveFile, getActiveFile, setActiveContent, getIsDirty } from '$lib/stores/vault.svelte';
   import { invoke } from '@tauri-apps/api/core';
@@ -68,7 +69,7 @@
   function handleDragStartPlayer(e: DragEvent, p: PlayerInfo) {
     if (!e.dataTransfer) return;
     const char = p.character;
-    const img = char?.portrait || char?.avatar || char?.imageUrl;
+    const img = playerPortrait(char);
     const hp = char?.hp ?? char?.bless ?? 10;
     const maxHp = char?.maxhp ?? (parseInt(char?.profil?.act?.b) || 10);
     const tokenData = {
@@ -85,7 +86,7 @@
 
   function handleStartPlacingPlayer(p: PlayerInfo) {
     const char = p.character;
-    const img = char?.portrait || char?.avatar || char?.imageUrl;
+    const img = playerPortrait(char);
     const hp = char?.hp ?? char?.bless ?? 10;
     const maxHp = char?.maxhp ?? (parseInt(char?.profil?.act?.b) || 10);
     startPlayerPlacement({
@@ -101,12 +102,12 @@
 
   function handleSpawnPlayerAtCenter(p: PlayerInfo) {
     const char = p.character;
-    const img = char?.portrait || char?.avatar || char?.imageUrl;
+    const img = playerPortrait(char);
     const hp = char?.hp ?? char?.bless ?? 10;
     const maxHp = char?.maxhp ?? (parseInt(char?.profil?.act?.b) || 10);
     
     // Vérifier si le token existe déjà
-    const existing = vttStore.tokens.find(t => t.playerId === p.id || t.name.toLowerCase() === p.name.toLowerCase());
+    const existing = findLinkedPlayerToken(vttStore.tokens,{id:p.id,name:p.name});
     if (existing) {
       updateGmToken(existing.id, Math.round(vttStore.cameraCenter.x), Math.round(vttStore.cameraCenter.y));
       notifStore.add('🧙‍♂️', p.name, 'Token téléporté au centre de votre vue', 'success', 2500);
@@ -124,14 +125,15 @@
         visionRange: 0,
         isEnemy: false,
         visible: true,
-        playerId: p.id
+        playerId: p.id,
+        playerAccountName: p.name
       });
       notifStore.add('🧙‍♂️', p.name, 'Nouveau token posé au centre de la vue !', 'success', 2500);
     }
   }
 
   function handleCenterCameraOnPlayer(p: PlayerInfo) {
-    const token = vttStore.tokens.find(t => t.playerId === p.id || t.name.toLowerCase() === p.name.toLowerCase());
+    const token = findLinkedPlayerToken(vttStore.tokens,{id:p.id,name:p.name});
     if (token) {
       window.dispatchEvent(new CustomEvent('vtt-center-token', {
         detail: { tokenId: token.id, playerId: p.id }
@@ -406,7 +408,7 @@
       }));
       unlistens.push(await listen<any>('player_token_move', ({ payload }) => {
         const gs = vttStore.gridSize || 50;
-        const token = vttStore.tokens.find(t => t.playerId === payload.id || t.name.toLowerCase() === payload.name.toLowerCase());
+        const token = findLinkedPlayerToken(vttStore.tokens,{id:payload.id,name:payload.name});
         if (token) {
           token.x += payload.dx * gs;
           token.y += payload.dy * gs;

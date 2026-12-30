@@ -73,6 +73,15 @@ export interface TokensCtx {
   set resizingTokenId(value: string | null);
 }
 
+let portraitRequestSerial=0;
+
+function releasePortrait(container: PIXI.Container) {
+  const sprite=(container as any).__tokenSprite as PIXI.Sprite | undefined;
+  const old=(container as any).__ownedPortrait as PIXI.Texture | undefined;
+  if(sprite){sprite.visible=false;sprite.texture=PIXI.Texture.EMPTY;}
+  if(old){old.destroy(true);delete (container as any).__ownedPortrait;}
+}
+
 export function renderTokens(ctx: TokensCtx) {
   const {
     tokenLayer, worldContainer, tokenSprites, loadingTextures,
@@ -86,6 +95,7 @@ export function renderTokens(ctx: TokensCtx) {
   for (const [id, sprite] of tokenSprites) {
     if (!tokens.find(t => t.id === id)) {
       tokenLayer.removeChild(sprite);
+      releasePortrait(sprite);
       sprite.destroy({ children: true });
       tokenSprites.delete(id);
     }
@@ -208,10 +218,18 @@ export function renderTokens(ctx: TokensCtx) {
         || (token.imageUrl && !token.imageUrl.startsWith('data:') && (token.imageUrl.startsWith('tokens/') || token.imageUrl.includes('tokens/')))
       );
 
-      // Clé de cache pour PixiJS
-      const cacheKey = isDataUrl 
-        ? (token.id + '_custom_dataurl_' + (token.playerId ? 'player' : 'npc')) 
-        : (isBuiltin || isHttp ? token.imageUrl : (vPath ? vPath + '/' + token.imageUrl : token.imageUrl));
+      // La source exacte et le style déterminent la révision du portrait.
+      // L'ancienne clé utilisait seulement l'id du pion pour les data URLs.
+      const sourceKey = isDataUrl || isBuiltin || isHttp ? token.imageUrl : (vPath ? vPath + '/' + token.imageUrl : token.imageUrl);
+      const styleKey = (isCustomToken?'custom':'circle') + '|' + Boolean(token.playerId) + '|' + color + '|' + token.name;
+      const meta=container as any;
+      if(meta.__portraitSource!==sourceKey || meta.__portraitStyle!==styleKey){
+        releasePortrait(container);
+        meta.__portraitSource=sourceKey;meta.__portraitStyle=styleKey;
+        meta.__portraitKey='portrait-'+token.id+'-'+ ++portraitRequestSerial;
+      }
+      const cacheKey:string=meta.__portraitKey;
+      meta.__portraitSize=token.size;
 
       if (tokenSprite.texture?.label === cacheKey && tokenSprite.texture.width > 0) {
         // Texture déjà en cache — appliquer taille et rendre visible
@@ -222,8 +240,15 @@ export function renderTokens(ctx: TokensCtx) {
         tokenSprite.visible = false;
         loadingTextures.add(cacheKey);
 
+        const stillCurrent=()=>!container!.destroyed && tokenSprites.get(token.id)===container && meta.__portraitKey===cacheKey;
+        const loadingFailed=()=>{
+          loadingTextures.delete(cacheKey);
+          if(stillCurrent())tokenSprite.visible=false;
+        };
         const prepareAndApplyTexture = (imgElement: HTMLImageElement) => {
-          if (container && tokenSprite) {
+          // Un chargement lent ne peut pas écraser un portrait plus récent,
+          // ni réapparaître après suppression ou changement de scène.
+          if (stillCurrent()) {
             const texSource: HTMLImageElement | HTMLCanvasElement = isCustomToken
               ? imgElement
               : renderCircularPortrait(imgElement, Boolean(token.playerId), color, token.name);
@@ -233,9 +258,12 @@ export function renderTokens(ctx: TokensCtx) {
               (tex.source as any).update();
             }
             tex.label = cacheKey;
+            releasePortrait(container!);
+            meta.__ownedPortrait=tex;
             tokenSprite.texture = tex;
-            tokenSprite.width = token.size;
-            tokenSprite.height = token.size;
+            const sizeNow=meta.__portraitSize ?? token.size;
+            tokenSprite.width = sizeNow;
+            tokenSprite.height = sizeNow;
             tokenSprite.visible = true;
           }
           loadingTextures.delete(cacheKey);
@@ -248,8 +276,7 @@ export function renderTokens(ctx: TokensCtx) {
           img.onload = () => prepareAndApplyTexture(img);
           img.onerror = (e) => {
             console.error('Token dataURL load error:', e);
-            loadingTextures.delete(cacheKey);
-            tokenSprite.visible = false;
+            loadingFailed();
           };
           img.src = cleanUrl;
         } else if (isBuiltin || isHttp) {
@@ -258,15 +285,14 @@ export function renderTokens(ctx: TokensCtx) {
           if (isHttp) img.crossOrigin = 'anonymous';
           img.onload = () => prepareAndApplyTexture(img);
           img.onerror = () => {
-            loadingTextures.delete(cacheKey);
-            tokenSprite.visible = false;
+            loadingFailed();
           };
           img.src = token.imageUrl;
         } else if (vPath) {
           // Fichier local dans le coffre de campagne
           const ext = token.imageUrl.split('.').pop()?.toLowerCase() ?? 'png';
 
-          readFileBase64(cacheKey, vPath).then(b64 => {
+          readFileBase64(sourceKey, vPath).then(b64 => {
             if (!b64) throw new Error('Empty base64 content');
             let mime = (ext === 'jpg' || ext === 'jpeg') ? 'image/jpeg' : `image/${ext}`;
             if (b64.startsWith('/9j/')) mime = 'image/jpeg';
@@ -277,8 +303,7 @@ export function renderTokens(ctx: TokensCtx) {
             const img = new Image();
             img.onload = () => prepareAndApplyTexture(img);
             img.onerror = () => {
-              loadingTextures.delete(cacheKey);
-              tokenSprite.visible = false;
+              loadingFailed();
             };
             img.src = `data:${mime};base64,${b64}`;
           }).catch(err => {
@@ -291,28 +316,19 @@ export function renderTokens(ctx: TokensCtx) {
                   const img = new Image();
                   img.onload = () => prepareAndApplyTexture(img);
                   img.onerror = () => {
-                    loadingTextures.delete(cacheKey);
-                    tokenSprite.visible = false;
+                    loadingFailed();
                   };
                   img.src = fallbackDataUrl;
                   return;
                 }
-                loadingTextures.delete(cacheKey);
-                tokenSprite.visible = false;
-              }).catch(() => {
-                loadingTextures.delete(cacheKey);
-                tokenSprite.visible = false;
-              });
+                loadingFailed();
+              }).catch(loadingFailed);
             } else {
-              console.error('Token image load error:', cacheKey, err);
-              loadingTextures.delete(cacheKey);
-              tokenSprite.visible = false;
+              console.error('Token image load error:', sourceKey, err);
+              loadingFailed();
             }
           });
-        } else {
-          loadingTextures.delete(cacheKey);
-          tokenSprite.visible = false;
-        }
+        } else {loadingFailed();}
       }
       
       // Masque circulaire PixiJS systématique pour garantir qu'aucun carré noir ne subsiste
@@ -346,7 +362,9 @@ export function renderTokens(ctx: TokensCtx) {
         circleG.circle(0, 0, r).stroke();
       }
     } else {
-      // Mode Couleur unie
+      // Mode Couleur unie : invalider aussi un éventuel chargement en cours.
+      const meta=container as any;
+      if(meta.__portraitSource!==undefined){meta.__portraitSource=undefined;meta.__portraitStyle=undefined;meta.__portraitKey=undefined;releasePortrait(container);}
       tokenSprite.visible = false;
       circleG.setStrokeStyle({ width: 3, color: 0xffffff, alpha: 1 });
       circleG.circle(0, 0, r).fill(color).stroke();

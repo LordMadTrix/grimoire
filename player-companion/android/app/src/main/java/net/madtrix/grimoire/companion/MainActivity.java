@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Plugin local : découverte mDNS des tables Grimoire sur le Wi-Fi
         registerPlugin(TableDiscoveryPlugin.class);
+        registerPlugin(ScreenAwakePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

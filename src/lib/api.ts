@@ -486,6 +486,20 @@ export async function pushMapSnapshot(imgData: string): Promise<void> {
   return invoke('push_map_snapshot', { imgData });
 }
 
+export async function startLiveMap(vaultPath: string): Promise<string> {
+  if (!isTauri()) throw new Error('Démarrez la version PC de Grimoire.');
+  return invoke('start_live_map', { vaultPath });
+}
+
+export async function updateLiveMap(lease: string, mode: 'frame' | 'waiting' | 'heartbeat', mapKey?: string, imgData?: string): Promise<void> {
+  if (!isTauri()) throw new Error('Hub Mobile indisponible.');
+  return invoke('update_live_map', { lease, mode, mapKey: mapKey ?? null, imgData: imgData ?? null });
+}
+
+export async function pauseLiveMap(lease: string): Promise<void> {
+  if (isTauri()) return invoke('pause_live_map', { lease });
+}
+
 export async function sendPrivateMessage(playerId: string, message: string): Promise<void> {
   if (!isTauri()) return;
   return invoke('send_private_message', { playerId, message });

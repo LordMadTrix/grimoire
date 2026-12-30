@@ -38,6 +38,7 @@
   import { timeStore, advanceTime, formatImperialDate } from '$lib/stores/timeStore';
   import PlayerMobileManager from './PlayerMobileManager.svelte';
   import { mobileServerStore } from '$lib/stores/mobileServer.svelte';
+  import LiveMapButton from './LiveMapButton.svelte';
   import { sceneRunnerStore } from '$lib/stores/sceneRunner.svelte';
   import AdventureLibrary from './AdventureLibrary.svelte';
   import CharacterCreator from './CharacterCreator.svelte';
@@ -1321,6 +1322,7 @@
         {mobileServerStore.starting ? '⏳' : mobileServerStore.isRunning ? 'ON' : 'OFF'}
       </button>
     </div>
+    <LiveMapButton />
     <!-- Bouton Multi-Écran / Vue Joueurs -->
     <button 
       class="player-screen-quick-btn" 

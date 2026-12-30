@@ -21,6 +21,8 @@
   import type { EffetsCtx, ShakeState } from '$lib/vtt/rendu/effets';
   import { drawGrid } from '$lib/vtt/rendu/grille';
   import { renderFow } from '$lib/vtt/rendu/brouillard';
+  import { registerMobileMapSnapshot, renderMobileMapSnapshot, mobileSnapshotSize, mobileVisibleTokens } from '$lib/vtt/mobileSnapshot';
+  import { drawTileGraphics } from '$lib/vtt/rendu/tuilesDonjon';
   import { renderPins } from '$lib/vtt/rendu/pins';
   import { renderSpells } from '$lib/vtt/rendu/sorts';
   import { renderDrawPaths } from '$lib/vtt/rendu/dessins';
@@ -119,6 +121,9 @@
   let minimapCanvas = $state<HTMLCanvasElement | null>(null);
   let minimapImg: HTMLImageElement | null = null;
   let minimapImgReady = false;
+  let mobileMapLoadedUrl: string | null = null;
+  let mapLoadGeneration = 0;
+  let unregisterMobileSnapshot: (() => void) | undefined;
   let app: PIXI.Application;
   let appReady = $state(false);
 
@@ -613,6 +618,7 @@
     installerBoucleRendu(app, boucleCtx);
 
     appReady = true;
+    if (isGM) unregisterMobileSnapshot = registerMobileMapSnapshot(captureSecureMobileSnapshot, mobileSnapshotRevision);
     if (mapUrl) await loadMap(mapUrl);
 
     if (typeof window !== 'undefined') {
@@ -631,6 +637,8 @@
   });
 
   onDestroy(() => {
+    unregisterMobileSnapshot?.();
+    mapLoadGeneration++;
     if (typeof window !== 'undefined') {
       window.removeEventListener('vtt-kill-all-audio', zoneAudio.killAll);
       if (onWindowPointerMove) window.removeEventListener('pointermove', onWindowPointerMove);
@@ -848,6 +856,9 @@
   });
 
   async function loadMap(url: string) {
+    const generation = ++mapLoadGeneration;
+    mobileMapLoadedUrl = null;
+    let usedFallback = false;
     try {
       errorMessage = null;
       minimapImgReady = false;
@@ -855,6 +866,7 @@
       let effectiveUrl = url;
       if (effectiveUrl.includes('Abandoned%20Fortress') || effectiveUrl.includes('Abandoned Fortress') || effectiveUrl.includes('abandonedFortress.png')) {
         effectiveUrl = '/maps/sanctuaire.png';
+        usedFallback = true;
       }
 
       const isLocalOrData = effectiveUrl.startsWith('/') || effectiveUrl.startsWith('data:') || effectiveUrl.startsWith('blob:');
@@ -890,6 +902,7 @@
         } catch {
           // 3. Ultimate fallback: try /maps/sanctuaire.png if different
           if (safeUrl !== '/maps/sanctuaire.png') {
+            usedFallback = true;
             const resp = await fetch('/maps/sanctuaire.png');
             if (!resp.ok) throw new Error("Impossible de charger la carte.");
             const blob = await resp.blob();
@@ -906,6 +919,8 @@
         }
       }
 
+      // Un chargement ancien ne doit pas remplacer la carte courante (ni être exporté).
+      if (generation !== mapLoadGeneration || mapUrl !== url) return;
       minimapImg = loadedImg;
       minimapImgReady = true;
 
@@ -942,7 +957,10 @@
       worldContainer.addChildAt(lightSprite, worldContainer.getChildIndex(tokenLayer) + 1);
 
       fitMapToScreen();
+      mobileMapLoadedUrl = usedFallback ? null : url;
     } catch (e: any) {
+      if (generation !== mapLoadGeneration) return;
+      mobileMapLoadedUrl = null;
       errorMessage = 'PixiJS Error: ' + (e.message || e.toString());
     }
   }
@@ -971,16 +989,18 @@
     if (app) app.resize();
   }
 
-  function renderLighting() {
-    if (!lightTexture || !lightSprite || !backgroundSprite || !app) return;
+  function renderLighting(targetOverride?: PIXI.RenderTexture, publicTokens?: Token[]): boolean {
+    const target = targetOverride ?? lightTexture;
+    if (!target || !lightSprite || !backgroundSprite || !app) return false;
+    const lightTokens = publicTokens ?? tokens;
 
     const ambient = vttStore.ambientLight || 'day';
     let baseAlpha = ambient === 'day' ? 0 : ambient === 'dusk' ? 0.45 : ambient === 'night' ? 0.8 : 0.95;
     if (vttStore.lightningFlash) baseAlpha = 0.05;
 
-    const hasLights = baseAlpha > 0 || (vttStore.lights && vttStore.lights.length > 0) || tokens.some(t => (t.lightRadius && t.lightRadius > 0) || t.darkvision);
-    lightSprite.visible = hasLights;
-    if (!hasLights) return;
+    const hasLights = baseAlpha > 0 || (vttStore.lights && vttStore.lights.length > 0) || lightTokens.some(t => (t.lightRadius && t.lightRadius > 0) || t.darkvision);
+    if (!targetOverride) lightSprite.visible = hasLights;
+    if (!hasLights) return false;
 
     const container = new PIXI.Container();
     // Ambient darkness base
@@ -992,7 +1012,7 @@
     const now = Date.now();
 
     // 1. Render lights from tokens
-    tokens.forEach(token => {
+    lightTokens.forEach(token => {
       const isLight = token.lightRadius && token.lightRadius > 0;
       const isDarkvision = token.darkvision;
       if (!isLight && !isDarkvision) return;
@@ -1076,8 +1096,9 @@
       container.addChild(lightCont);
     });
 
-    app.renderer.render({ container, target: lightTexture, clear: true });
+    app.renderer.render({ container, target, clear: true });
     container.destroy({ children: true });
+    return true;
   }
 
   // --- Logique d'interaction ---
@@ -1149,6 +1170,100 @@
       y = Math.floor(y / gridSize) * gridSize + gridSize / 2;
     }
     onTokenDrop(imagePath, x, y);
+  }
+
+  // Génère une image PLAYER ONLY, sans capturer la scène ou le DOM MJ.
+  // Le masquage est indépendant de l'existence d'une deuxième fenêtre/écran.
+  function mobileSnapshotRevision(): string {
+    if (!appReady) return 'loading';
+    if (vttStore.isBlackout) return 'blackout';
+    const ready = !!mapUrl && mapUrl === vttStore.currentMap && mobileMapLoadedUrl === mapUrl && minimapImgReady && !!minimapImg && !!backgroundSprite;
+    if (!ready) return 'loading';
+    // Limiter la signature du rendu aux propriétés visuelles ; ne pas recopier
+    // les portraits/base64, fiches, notes ou chemins privés dans la boucle.
+    return JSON.stringify([
+      mapLoadGeneration, gridEnabled, gridSize, fowEnabled, fowShapes, walls,
+      tokens.map(t => [t.x,t.y,t.size,t.visible,t.isEnemy,t.playerId,t.conditions,t.visionRange,t.visionAngle,t.rotation,t.physicalRotation,t.color,t.name,t.hp,t.maxHp,t.lightRadius,t.darkvision,t.lightColor,t.lightFlicker,(tokenSprites.get(t.id) as any)?.__tokenSprite?.texture?.label]),
+      pins.map(p => [p.x,p.y,p.color,p.label,p.playerVisible,p.secret,p.revealed]),
+      spells, drawPaths, vttStore.dungeonTiles, vttStore.lights,
+      vttStore.ambientLight, vttStore.lightningFlash,
+      vttStore.showTokenNames, vttStore.showTokenHpBars, vttStore.showPins,
+    ]);
+  }
+
+  function captureSecureMobileSnapshot(): string {
+    if (!isGM || !appReady) throw new Error('La table du MJ n’est pas prête.');
+    const blackout = vttStore.isBlackout;
+    if (!blackout && (!mapUrl || mapUrl !== vttStore.currentMap || mobileMapLoadedUrl !== mapUrl || !minimapImgReady || !minimapImg || !backgroundSprite)) {
+      throw new Error('La carte demandée n’est pas encore chargée. Aucun aperçu n’a été envoyé.');
+    }
+    const width = backgroundSprite?.texture.width || 1280;
+    const height = backgroundSprite?.texture.height || 720;
+    const size = mobileSnapshotSize(width, height);
+    // Les seules couches auxiliaires sont recréées à partir des données publiques
+    // courantes. Ni mur/porte MJ, ni survol de donjon, ni sélection/notes GM.
+    let dungeon: HTMLCanvasElement | null = null;
+    let spellsImage: HTMLCanvasElement | null = null;
+    let drawings: HTMLCanvasElement | null = null;
+    let lighting: HTMLCanvasElement | null = null;
+    const portraits=new Map<string,CanvasImageSource>();
+    // Les textures de portraits sont des images individuelles, jamais des
+    // captures de la vue du MJ. N'utiliser que la texture de la révision actuelle.
+    if(!blackout)for(const token of mobileVisibleTokens(tokens,gridSize,walls)){
+      const meta=tokenSprites.get(token.id) as any;
+      const sprite=meta?.__tokenSprite as PIXI.Sprite | undefined;
+      if(!sprite?.visible || !meta.__portraitKey || sprite.texture.label!==meta.__portraitKey)continue;
+      if(token.imageUrl?.startsWith('data:') && meta.__portraitSource!==token.imageUrl)continue;
+      const source=sprite.texture.source.resource;
+      if(source instanceof HTMLCanvasElement || source instanceof HTMLImageElement)portraits.set(token.id,source);
+    }
+    const extractLayer = (layer: PIXI.Container) => app.renderer.extract.canvas({
+      target: layer,
+      frame: new PIXI.Rectangle(0, 0, width, height),
+      resolution: size.scale,
+      clearColor: [0, 0, 0, 0],
+    }) as HTMLCanvasElement;
+    if (!blackout) {
+      if (vttStore.dungeonTiles.length) {
+        const layer = new PIXI.Graphics();
+        try {
+          for (const tile of vttStore.dungeonTiles) {
+            if (tile.type === 'void') continue;
+            // Les pièges sont des indications MJ sans flag de révélation : ne jamais les dessiner.
+            drawTileGraphics(layer, tile.type === 'trap' ? 'floor_stone' : tile.type, tile.col * gridSize, tile.row * gridSize, gridSize);
+          }
+          dungeon = extractLayer(layer);
+        } finally { layer.destroy(); }
+      }
+      if (spells.length) {
+        const layer = new PIXI.Container();
+        try {
+          renderSpells({ spellLayer: layer, spellContainers: new Map(), spells, isGM: false, onSpellDelete: () => {} });
+          spellsImage = extractLayer(layer);
+        } finally { layer.destroy({ children: true }); }
+      }
+      if (drawPaths.length) {
+        const layer = new PIXI.Container();
+        try { renderDrawPaths({ drawLayer: layer, drawPaths }); drawings = extractLayer(layer); }
+        finally { layer.destroy({ children: true }); }
+      }
+      // Texture d'obscurité indépendante : pas de lumière d'un pion secret,
+      // ni modification de la texture utilisée par la vue du MJ.
+      const lightTarget = PIXI.RenderTexture.create({ width, height, resolution: size.scale });
+      try {
+        if (renderLighting(lightTarget, mobileVisibleTokens(tokens, gridSize, walls))) {
+          lighting = app.renderer.extract.canvas(lightTarget) as HTMLCanvasElement;
+        }
+      } finally { lightTarget.destroy(true); }
+    }
+    const output = renderMobileMapSnapshot({
+      width, height, map: blackout ? null : minimapImg,
+      dungeon, spells: spellsImage, drawings, lighting, portraits,
+      gridSize, showGrid: gridEnabled, showTokenNames: vttStore.showTokenNames,
+      showTokenHpBars: vttStore.showTokenHpBars, showPins: vttStore.showPins,
+      fowEnabled, fowShapes, tokens, pins, walls, blackout,
+    });
+    return output.toDataURL('image/png');
   }
 
   export function exportMapPng() {

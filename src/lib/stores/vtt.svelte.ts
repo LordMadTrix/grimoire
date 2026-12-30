@@ -2,6 +2,7 @@ import { stockageProfilMj } from '$lib/profils/profils';
 import { lancerInitiative, estCiblé, type ModeInitiative, type CibleInitiative } from '$lib/bestiaire/bestiaire';
 import { emitToPlayerView, writeFile, readFile, createDirectory, readFileBase64, broadcastToPlayers } from '../api';
 import { getVaultPath } from './vault.svelte';
+import { reconcilePlayerTokens, reconcilePlayerCombatants, playerPortrait, playerVitals, safeMobilePortrait, type PlayerIdentity } from '../vtt/playerTokenSync';
 
 // ── Undo stack ────────────────────────────────────────────────────
 type UndoEntry =
@@ -79,6 +80,8 @@ export type Token = {
   auraColor?: number;
   linkedNote?: string;
   playerId?: string;
+  /** Nom stable du compte mobile, conservé après une nouvelle connexion. */
+  playerAccountName?: string;
   animation?: 'none' | 'attack' | 'hit' | 'shake' | 'damage' | 'cast';
   isShaped?: boolean;
   physicalMarkerId?: number | null;
@@ -460,6 +463,41 @@ export function syncCombatantsToPlayerView() {
     currentTurn: vttStore.currentTurn,
     combatRound: vttStore.combatRound,
   });
+}
+
+/** Synchronise la fiche reçue du Hub sans déplacer/recréer les pions ni modifier
+ * les réglages VTT du MJ. Met aussi à jour les scènes inactives. */
+export function syncPlayerCharacter(player: PlayerIdentity) {
+  const active = reconcilePlayerTokens(vttStore.tokens, player);
+  if(active.changed){
+    vttStore.tokens=active.tokens;
+    emitToPlayerView('update_tokens',vttStore.tokens);
+  }
+  const ids=new Set(active.linkedIds);
+  for(const scene of vttStore.maps){
+    if(scene.id===vttStore.activeMapId)continue;
+    const updated=reconcilePlayerTokens(scene.tokens,player);
+    for(const id of updated.linkedIds)ids.add(id);
+    if(updated.changed)scene.tokens=updated.tokens;
+  }
+  const pending=vttStore.pendingPlayerPlacement;
+  if(pending&&((player.id&&pending.id===player.id)||(player.name&&pending.name.trim().toLowerCase()===player.name.trim().toLowerCase()))){
+    const vitals=playerVitals(player.character),portrait=safeMobilePortrait(playerPortrait(player.character));
+    vttStore.pendingPlayerPlacement={...pending,id:player.id||pending.id,
+      hp:vitals.hp??pending.hp,maxHp:vitals.maxHp??pending.maxHp,imageUrl:portrait??pending.imageUrl};
+  }
+  const old=vttStore.combatants;
+  const combat=reconcilePlayerCombatants(old,player,ids);
+  if(combat!==old){
+    for(const c of combat){
+      const previous=old.find(x=>x.id===c.id);
+      if(previous&&previous.hp!==c.hp){
+        const delta=c.hp-previous.hp;
+        addCombatLogEntry({type:delta<0?(c.hp===0?'death':'damage'):'heal',actor:c.name,value:Math.abs(delta),detail:delta<0?`-${Math.abs(delta)} PV`:`+${delta} PV`});
+      }
+    }
+    vttStore.combatants=combat;syncCombatantsToPlayerView();
+  }
 }
 
 export function updatePlayerHpByName(name: string, hp: number) {

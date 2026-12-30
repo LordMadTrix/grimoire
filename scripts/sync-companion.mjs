@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { portraitTokensOnly } from './portrait-catalog.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -39,5 +40,11 @@ const indexPath = path.join(targetDir, 'index.html');
 fs.writeFileSync(indexPath, fs.readFileSync(indexPath, 'utf-8').replaceAll('__GRIMOIRE_VERSION__', version));
 console.log(`Embedded APK version: ${version}`);
 
+// La galerie du téléphone ne contient que les images Token de la Galerie Céleste.
+// Ne copier ni le catalogue complet, ni les fragments maps/audio/etc.
+const rawTokens = JSON.parse(fs.readFileSync(path.join(rootDir, 'public', 'drive-fragments', 'Token.json'), 'utf8'));
+const portraitTokens = portraitTokensOnly(rawTokens);
+fs.writeFileSync(path.join(targetDir, 'portrait-tokens.json'), JSON.stringify(portraitTokens));
+console.log(`Embedded ${portraitTokens.length} portraits Célestes (Token uniquement).`);
 console.log('Player companion assets synced successfully.');
 

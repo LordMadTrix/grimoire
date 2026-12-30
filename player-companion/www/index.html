@@ -292,6 +292,27 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
   padding: 20px;
 }
 .modal-overlay.active { display: flex; }
+/* Galerie Céleste du Compagnon : liste bornée, adaptée aux petits écrans. */
+#portrait-gallery{padding:10px;z-index:10001}
+.portrait-dialog{width:min(100%,560px);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);display:flex;flex-direction:column;gap:12px;padding:14px;background:var(--bg2);border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 40px #0008;overflow:hidden}
+.portrait-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.portrait-dialog-header h2{color:var(--accent);font-size:18px;margin:0 0 4px;line-height:1.2}
+.portrait-dialog p,.portrait-gallery-status{font-size:12px;color:var(--muted);line-height:1.4}
+.portrait-close{padding:8px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;cursor:pointer;flex:none;min-height:40px}
+.portrait-filters{display:flex;flex-direction:column;gap:8px}
+.portrait-filters .inp{width:100%;margin:0}
+.portrait-grid{min-height:0;max-height:52vh;max-height:52dvh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));align-content:start;gap:8px;padding:2px;overscroll-behavior:contain}
+.portrait-card{min-width:0;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:6px;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;min-height:98px;font-family:inherit;text-align:center}
+.portrait-card:focus-visible,.portrait-card:hover{outline:2px solid var(--accent);outline-offset:1px}
+.portrait-card[disabled]{opacity:.5;cursor:progress}
+.portrait-card-image{position:relative;display:grid;place-items:center;aspect-ratio:1;width:100%;border-radius:7px;overflow:hidden;color:var(--muted);font-size:24px;background:var(--bg)}
+.portrait-card-image img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.portrait-card-image img[hidden]{display:none}
+.portrait-card-name{font-size:11px;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.portrait-pagination{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.portrait-pagination[hidden]{display:none}
+.portrait-pagination .sbtn{padding:8px 9px;margin:0;min-height:36px;font-size:12px}.portrait-pagination .sbtn:disabled{opacity:.42;cursor:default}
+#portrait-open{width:100%;margin:4px 0 0}
 .join-card {
   display: flex;
   flex-direction: column;
@@ -470,6 +491,75 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
 .table-choice.selected{border-color:var(--accent);background:rgba(229,168,83,0.12)}
 .table-choice-name{font-weight:700;font-size:14px}
 .table-choice-sub{font-size:11px;color:var(--muted)}
+
+/* Compagnon : accès mobile fixes, fiche détaillée conservée. */
+.mobile-brand,.mobile-nav{display:none}
+.mobile-heading{font-size:23px;font-weight:750;color:#eef0f4;line-height:1.2}
+.mobile-sub{font-size:13px;color:var(--muted);line-height:1.45}
+.mobile-card{padding:15px;border-radius:14px;background:var(--bg2);border:1px solid var(--border)}
+.mobile-hero{display:flex;align-items:center;gap:12px;margin-bottom:14px;min-width:0}
+.mobile-avatar{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border:1px solid rgba(229,168,83,.4);border-radius:11px;background:rgba(229,168,83,.1);color:var(--accent);font-size:26px;overflow:hidden}
+.mobile-avatar img{width:100%;height:100%;object-fit:cover}
+.mobile-avatar img[hidden],.mobile-avatar span[hidden]{display:none}
+.mobile-hero-info{min-width:0;word-break:break-word}
+.mobile-hero-name{font-weight:750;font-size:19px;color:#eef0f4}
+.mobile-health-line{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.mobile-health-line strong{font-size:25px;font-variant-numeric:tabular-nums;color:#eef0f4}
+.mobile-health-line small{font-size:15px;color:var(--muted)}
+.mobile-hp-track{height:8px;background:var(--border);border-radius:8px;margin:8px 0 12px;overflow:hidden}
+#mobile-hp-fill{height:100%;background:#79b79a;border-radius:8px;transition:width .2s ease}
+.mobile-hp-buttons,.mobile-quick-grid{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.mobile-hp-buttons{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mobile-action,.mobile-menu-row,.map-control{min-height:44px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:9px;font:inherit;font-weight:650;cursor:pointer}
+.mobile-action:active,.mobile-menu-row:active,.map-control:active{border-color:var(--accent);color:var(--accent)}
+.mobile-action:focus-visible,.mobile-menu-row:focus-visible,.mobile-nav-btn:focus-visible,.map-control:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.mobile-action.quick{min-height:58px;text-align:left;padding:9px 12px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.mobile-action.quick small{font-size:11px;color:var(--muted);font-weight:400}
+.mobile-section-title{font-size:11px;color:var(--muted);font-weight:750;letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+.mobile-primary{background:var(--accent);color:#171009;border:0;width:100%;margin-top:12px;font-weight:750}
+.mobile-menu{border:1px solid var(--border);border-radius:12px;background:var(--bg2);overflow:hidden}
+.mobile-menu-row{width:100%;display:flex;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;padding:10px 12px;text-align:left;font-size:14px}
+.mobile-menu-row:last-child{border-bottom:0}.mobile-menu-icon{color:var(--accent);flex:0 0 24px;text-align:center;font-size:17px}.mobile-menu-chevron{margin-left:auto;color:var(--muted)}
+#mobile-home-turn{display:none;color:var(--accent);font-size:14px;font-weight:700;border:1px solid var(--accent);padding:10px;border-radius:9px;background:rgba(229,168,83,.12)}
+#mobile-home-conditions{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}#mobile-home-conditions:empty{display:none}
+/* Carte : la capture envoyée par le MJ reste la seule source affichée. */
+#tab-carte{gap:10px;padding-bottom:18px}
+.map-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#app.map-expanded .status-bar-wrap,#app.map-expanded .tabs,#app.map-expanded #party-bar,#app.map-expanded .mobile-nav{display:none!important}
+#app.map-expanded #tab-carte{padding: max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));max-width:none}
+#app.map-expanded #map-container{max-height:none;min-height:160px}
+#app.map-expanded #map-hint,#app.map-expanded #map-spawn-btn,#app.map-expanded #map-spawn-hint{display:none}
+#map-expand{min-height:44px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--accent);font-size:12px;padding:8px 10px;cursor:pointer}
+.map-status{font-size:12px;color:var(--muted);line-height:1.4;margin:0}
+#map-container{position:relative;display:grid;place-items:center;min-height:220px;flex:1 1 270px;height:auto;max-height:min(65vh,680px);background:#080b10;touch-action:none;overscroll-behavior:contain}
+#map-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;user-select:none;pointer-events:none;-webkit-user-drag:none}
+#map-img[hidden],#map-empty[hidden]{display:none}
+#map-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:24px;color:var(--muted);max-width:320px;pointer-events:none}
+#map-empty strong{font-size:16px;color:var(--text)}#map-empty span{font-size:13px;line-height:1.5}
+.map-toolbar{display:grid;grid-template-columns:48px 1fr 48px 1fr;gap:6px;align-items:center}
+.map-control{min-height:44px;font-size:14px;padding:6px 9px}.map-control:disabled{opacity:.42;cursor:default}
+#map-zoom-label{font-size:13px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+#map-spawn-btn{margin:0;min-height:44px;padding:10px 12px;border-radius:9px;background:var(--accent);color:#15110c;font-size:14px;font-weight:750;width:100%}#map-spawn-btn:disabled{opacity:.5;cursor:default}
+@media (max-width:767px), (max-height:600px) and (hover:none) and (pointer:coarse){
+ .tabs{display:none}
+ .mobile-brand{display:inline;color:var(--accent);font-weight:750;font-size:17px;white-space:nowrap}
+ .status-bar-wrap{padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));gap:8px;min-height:50px}
+ .status-bar-wrap>div:first-child{flex:1;min-width:0;justify-content:space-between;gap:8px!important}
+ .status-bar-wrap>div:last-child{display:none!important}
+ #status-bar{font-size:11px;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #conn-toggle-btn{min-height:38px;padding:5px 7px;font-size:11px;white-space:nowrap}
+ #party-bar{display:none}#app.mobile-play-panel #party-bar:not(:empty){display:flex}
+ .panel{padding:12px 14px 20px;gap:13px}
+ .mobile-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;flex-shrink:0;background:var(--bg2);border-top:1px solid var(--border);padding:6px 5px max(8px,env(safe-area-inset-bottom));z-index:5}
+ .mobile-nav-btn{min-height:50px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+ .mobile-nav-btn span:first-child{font-size:21px;line-height:1.15}.mobile-nav-btn.active{background:rgba(229,168,83,.13);color:var(--accent)}
+ #tab-home,#tab-plus{padding:16px 16px 20px}
+#home-wake-btn.wake-active,#mobile-wake-toggle.wake-active{border-color:var(--green);color:var(--green)}
+ #tab-carte{padding:10px 12px 12px}#map-container{max-height:none;min-height:180px}
+ #toast-stack{bottom:calc(78px + env(safe-area-inset-bottom))}
+}
+@media (max-height:600px) and (orientation:landscape){#map-container{min-height:160px}#tab-carte{padding-bottom:10px}}
+
 </style>
 </head>
 <body>
@@ -552,32 +642,54 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
   </div>
 </div>
 
+<!-- Galerie de portraits : seules les images Token de la Galerie Céleste sont proposées. -->
+<div id="portrait-gallery" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="portrait-gallery-title" onclick="if(event.target===this)closePortraitGallery()">
+  <div class="portrait-dialog">
+    <div class="portrait-dialog-header">
+      <div><h2 id="portrait-gallery-title">Galerie Céleste</h2><p>Choisissez le portrait de votre héros parmi les tokens.</p></div>
+      <button type="button" class="portrait-close" id="portrait-close" onclick="closePortraitGallery()" aria-label="Fermer la galerie">✕</button>
+    </div>
+    <div class="portrait-filters">
+      <input type="search" class="inp" id="portrait-search" aria-label="Chercher un token" placeholder="Rechercher : garde, mage, elfe…" oninput="renderPortraitGallery(true)" autocomplete="off"/>
+      <select class="inp" id="portrait-category" aria-label="Catégorie de tokens" onchange="renderPortraitGallery(true)"><option value="">Toutes les catégories</option></select>
+    </div>
+    <p class="portrait-gallery-status" id="portrait-status" role="status" aria-live="polite">Chargement…</p>
+    <button type="button" id="portrait-retry" class="sbtn" hidden onclick="loadPortraitGallery()">Réessayer</button>
+    <div class="portrait-grid" id="portrait-grid"></div>
+    <div class="portrait-pagination" id="portrait-pagination" hidden>
+      <button type="button" class="sbtn" id="portrait-prev" onclick="changePortraitPage(-1)">‹ Préc.</button>
+      <span class="portrait-gallery-status" id="portrait-page"></span>
+      <button type="button" class="sbtn" id="portrait-next" onclick="changePortraitPage(1)">Suiv. ›</button>
+    </div>
+  </div>
+</div>
 <div id="app">
   <div class="status-bar-wrap">
     <div style="display:flex;align-items:center;gap:8px">
+      <span class="mobile-brand" aria-hidden="true">Grimoire</span>
       <span class="status" id="status-bar">⚪ Hors-Ligne</span>
       <button class="conn-toggle-btn" id="conn-toggle-btn" onclick="toggleConnectToGM()">🌐 Rejoindre le MJ</button>
     </div>
     <div style="display:flex;align-items:center;gap:6px">
       <button class="wl-btn" id="table-mode-btn" onclick="toggleTableHudMode()" style="background:rgba(229,168,83,0.18);border-color:var(--accent);color:var(--accent);font-weight:700" title="Mode Écran de Table simplifié">📱 Mode Table</button>
       <button class="wl-btn" id="backup-quick-btn" onclick="exportHeroToFile()" title="Sauvegarde fichier immédiate">💾 Sauvegarde</button>
-      <button class="wl-btn" id="wakelock-btn" onclick="toggleWakeLock()">👁️ Écran : Auto</button>
+      <button type="button" class="wl-btn" id="wakelock-btn" aria-pressed="false" title="Garder l’écran allumé pendant la partie" onclick="toggleWakeLock()">👁️ Écran : Auto</button>
     </div>
   </div>
   <div id="party-bar"></div>
   <div class="tabs">
-    <button class="tab active" onclick="showTab(this,'perso')">🧙 Perso</button>
-    <button class="tab" onclick="showTab(this,'fiche');renderSheet()">📄 Fiche</button>
-    <button class="tab" onclick="showTab(this,'combat')">⚔️ Combat</button>
-    <button class="tab" onclick="showTab(this,'equip')">🎒 Équip</button>
-    <button class="tab" onclick="showTab(this,'herbo');renderHerboSatchel()">🌿 Botanique</button>
-    <button class="tab" onclick="showTab(this,'des');buildSkillTests()">🎲 Dés</button>
-    <button class="tab" onclick="showTab(this,'carte')">🗺️ Carte</button>
-    <button class="tab" onclick="showTab(this,'aide')">🤖 Aide</button>
-    <button class="tab" onclick="showTab(this,'chat')">💬 Chat</button>
-    <button class="tab" onclick="showTab(this,'groupe')">👥 Groupe</button>
-    <button class="tab" onclick="showTab(this,'journ')">📜 Journal</button>
-    <button class="tab" onclick="showTab(this,'recus')">📬 Reçus</button>
+    <button class="tab active" data-player-tab="perso" onclick="showTab(this,'perso')">🧙 Perso</button>
+    <button class="tab" data-player-tab="fiche" onclick="showTab(this,'fiche');renderSheet()">📄 Fiche</button>
+    <button class="tab" data-player-tab="combat" onclick="showTab(this,'combat')">⚔️ Combat</button>
+    <button class="tab" data-player-tab="equip" onclick="showTab(this,'equip')">🎒 Équip</button>
+    <button class="tab" data-player-tab="herbo" onclick="showTab(this,'herbo');renderHerboSatchel()">🌿 Botanique</button>
+    <button class="tab" data-player-tab="des" onclick="showTab(this,'des');buildSkillTests()">🎲 Dés</button>
+    <button class="tab" data-player-tab="carte" onclick="showTab(this,'carte')">🗺️ Carte</button>
+    <button class="tab" data-player-tab="aide" onclick="showTab(this,'aide')">🤖 Aide</button>
+    <button class="tab" data-player-tab="chat" onclick="showTab(this,'chat')">💬 Chat</button>
+    <button class="tab" data-player-tab="groupe" onclick="showTab(this,'groupe')">👥 Groupe</button>
+    <button class="tab" data-player-tab="journ" onclick="showTab(this,'journ')">📜 Journal</button>
+    <button class="tab" data-player-tab="recus" onclick="showTab(this,'recus')">📬 Reçus</button>
   </div>
 
   <div id="handout-overlay" class="handout-overlay">
@@ -655,6 +767,54 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
   </div>
 
   <!-- ══ PERSO ══ -->
+  <!-- Accueil mobile : les données et actions réutilisent la fiche existante. -->
+  <div id="tab-home" class="panel">
+    <div><h2 class="mobile-heading">Mon héros</h2><p class="mobile-sub">Tout l’essentiel pendant la partie.</p></div>
+    <div class="mobile-card">
+      <div class="mobile-hero"><div class="mobile-avatar"><span id="mobile-avatar-fallback" aria-hidden="true">♜</span><img id="mobile-avatar-img" alt="Portrait du héros" hidden/></div>
+        <div class="mobile-hero-info"><div class="mobile-hero-name" id="mobile-hero-name">Mon personnage</div><div class="mobile-sub" id="mobile-hero-detail">Fiche du joueur</div></div></div>
+      <div class="mobile-health-line"><span>Points de vie</span><strong><span id="mobile-hp">0</span> <small>/ <span id="mobile-maxhp">10</span></small></strong></div>
+      <div id="mobile-hp-track" class="mobile-hp-track" role="meter" aria-label="Points de vie" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div id="mobile-hp-fill" style="width:0%"></div></div>
+      <div class="mobile-hp-buttons"><button type="button" class="mobile-action" aria-label="Retirer 5 points de vie" onclick="adjustPlayerHp(-5)">−5</button><button type="button" class="mobile-action" aria-label="Retirer 1 point de vie" onclick="adjustPlayerHp(-1)">−1</button><button type="button" class="mobile-action" aria-label="Ajouter 1 point de vie" onclick="adjustPlayerHp(1)">+1</button><button type="button" class="mobile-action" aria-label="Ajouter 5 points de vie" onclick="adjustPlayerHp(5)">+5</button></div>
+      <div id="mobile-home-conditions"></div>
+    </div>
+    <div id="mobile-home-turn" role="status">C’est votre tour !</div>
+    <div class="mobile-section-title">Actions rapides</div>
+    <div class="mobile-quick-grid">
+      <button type="button" class="mobile-action quick" onclick="goPlayerTab('des')">🎲 Lancer un dé<small>Jets et compétences</small></button>
+      <button type="button" class="mobile-action quick" onclick="goPlayerTab('fiche')">📄 Ma fiche<small>Caractéristiques</small></button>
+      <button type="button" class="mobile-action quick" onclick="goPlayerTab('equip')">🎒 Inventaire<small>Équipement</small></button>
+      <button type="button" class="mobile-action quick" onclick="goPlayerTab('groupe')">👥 Mon groupe<small>État des alliés</small></button>
+    </div>
+    <div class="mobile-section-title">Table du MJ</div>
+    <button class="mobile-action" id="home-wake-btn" type="button" aria-pressed="false" onclick="toggleWakeLock()" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>☀ Garder l’écran allumé</span><strong id="home-wake-status">Auto</strong></button>
+    <div class="mobile-card"><strong id="mobile-table-title">Prêt à jouer ?</strong><p id="mobile-table-description" class="mobile-sub" style="margin-top:4px">Connectez-vous au même Wi-Fi.</p><button id="mobile-home-connect" type="button" class="mobile-action mobile-primary" onclick="toggleConnectToGM()">Rejoindre la table</button></div>
+  </div>
+  <div id="tab-plus" class="panel">
+    <div><h2 class="mobile-heading">Plus</h2><p class="mobile-sub">Les autres outils, bien rangés.</p></div>
+    <div class="mobile-section-title">Personnage</div>
+    <div class="mobile-menu">
+      <button type="button" class="mobile-menu-row" onclick="goPlayerTab('fiche')"><span class="mobile-menu-icon">📄</span>Ma fiche<span class="mobile-menu-chevron">›</span></button>
+      <button type="button" class="mobile-menu-row" onclick="goPlayerTab('perso')"><span class="mobile-menu-icon">✎</span>Modifier le personnage<span class="mobile-menu-chevron">›</span></button>
+      <button type="button" class="mobile-menu-row" onclick="goPlayerTab('equip')"><span class="mobile-menu-icon">🎒</span>Équipement<span class="mobile-menu-chevron">›</span></button>
+      <button type="button" class="mobile-menu-row" onclick="goPlayerTab('herbo')"><span class="mobile-menu-icon">🌿</span>Botanique<span class="mobile-menu-chevron">›</span></button>
+    </div>
+    <div class="mobile-section-title">La campagne</div>
+    <div class="mobile-menu">
+      <button type="button" class="mobile-menu-row" onclick="goPlayerTab('groupe')"><span class="mobile-menu-icon">👥</span>Groupe<span class="mobile-menu-chevron">›</span></button>
+      <button type="button" class="mobile-menu-row" onclick="goPlayerTab('chat')"><span class="mobile-menu-icon">💬</span>Chat<span class="mobile-menu-chevron">›</span></button>
+      <button type="button" class="mobile-menu-row" onclick="goPlayerTab('journ')"><span class="mobile-menu-icon">📜</span>Journal<span class="mobile-menu-chevron">›</span></button>
+      <button type="button" class="mobile-menu-row" onclick="goPlayerTab('recus')"><span class="mobile-menu-icon">📬</span>Reçus<span class="mobile-menu-chevron">›</span></button>
+    </div>
+    <div class="mobile-section-title">Outils et réglages</div>
+    <div class="mobile-menu">
+      <button type="button" class="mobile-menu-row" onclick="toggleTableHudMode()"><span class="mobile-menu-icon">▧</span>Mode Table<span class="mobile-menu-chevron">›</span></button>
+      <button type="button" class="mobile-menu-row" onclick="exportHeroToFile()"><span class="mobile-menu-icon">⇩</span>Sauvegarder la fiche<span class="mobile-menu-chevron">›</span></button>
+      <button type="button" class="mobile-menu-row" onclick="document.getElementById('import-hero-perso').click()"><span class="mobile-menu-icon">⇧</span>Importer une fiche<span class="mobile-menu-chevron">›</span></button>
+      <button type="button" class="mobile-menu-row" onclick="goPlayerTab('aide')"><span class="mobile-menu-icon">🤖</span>Aide IA<span class="mobile-menu-chevron">›</span></button>
+      <button type="button" class="mobile-menu-row" id="mobile-wake-toggle" aria-pressed="false" onclick="toggleWakeLock()"><span class="mobile-menu-icon">☀</span><span id="mobile-wake-label">Écran : Auto</span><span class="mobile-menu-chevron">›</span></button>
+    </div>
+  </div>
   <div id="tab-perso" class="panel active">
     <div class="tablet-split-grid">
       <!-- Colonne GAUCHE : Identité, Santé, Profil -->
@@ -671,13 +831,14 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
         <div class="fld">
           <div class="lbl">Avatar</div>
           <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px">
-            <input type="file" id="f-avatar-upload" accept="image/*" style="display:none" onchange="uploadAvatar(this)"/>
-            <button class="jbtn" onclick="document.getElementById('f-avatar-upload').click()" style="padding:8px 12px;font-size:12px;width:auto;flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text)">📁 Charger</button>
+            <input type="file" id="f-avatar-upload" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" style="display:none" onchange="uploadAvatar(this)"/>
+            <button type="button" class="jbtn" id="avatar-upload-btn" aria-label="Choisir ma photo" onclick="document.getElementById('f-avatar-upload').click()" style="padding:8px 12px;font-size:12px;width:auto;flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text)">📷 Ma photo</button>
             <button class="jbtn" onclick="generateAvatar()" style="padding:8px 12px;font-size:12px;width:auto;flex:1;background:rgba(229,168,83,0.15);border:1px solid var(--accent);color:var(--accent)" id="btn-gen-avatar">✨ Générer</button>
             <div id="avatar-preview-container" style="display:none;margin-left:auto;flex-shrink:0">
               <img id="f-avatar-preview" src="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);display:block"/>
             </div>
           </div>
+          <button type="button" class="sbtn" id="portrait-open" onclick="openPortraitGallery()">✧ Galerie Céleste · Choisir un token</button>
         </div>
         <div class="fld">
           <div class="lbl">Race</div>
@@ -1144,12 +1305,17 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
 
   <!-- ══ CARTE ══ -->
   <div id="tab-carte" class="panel">
-    <div class="sec">Carte Tactique</div>
-    <div id="map-container">
-      <img id="map-img" src="" alt="Pas de carte partagée"/>
+    <div class="map-heading"><h2 class="mobile-heading" style="font-size:20px">Carte tactique</h2><span id="map-status" class="map-status" role="status">En attente du MJ</span><button type="button" id="map-expand" aria-pressed="false" onclick="toggleMapExpanded()">Plein écran</button></div>
+    <div id="map-container" aria-label="Carte partagée par le MJ">
+      <div id="map-empty"><div style="font-size:32px" aria-hidden="true">🗺️</div><strong>Aucune carte partagée</strong><span>Demandez au MJ d’envoyer un aperçu de la carte. Elle apparaîtra ici.</span></div>
+      <img id="map-img" alt="Carte partagée par le MJ" draggable="false" hidden/>
     </div>
-    <button class="sbtn" onclick="spawnMyToken()" style="margin-top:12px;background:var(--accent);color:#000;font-weight:bold">📍 Placer mon Pion sur la Carte</button>
-    <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:8px">Le pion apparaîtra au centre de la vue du MJ</p>
+    <div class="map-toolbar" aria-label="Réglage du zoom">
+      <button type="button" id="map-zoom-out" class="map-control" onclick="changeMapZoom(-.5)" aria-label="Dézoomer" disabled>−</button><span id="map-zoom-label">100 %</span><button type="button" id="map-zoom-in" class="map-control" onclick="changeMapZoom(.5)" aria-label="Zoomer" disabled>+</button><button type="button" id="map-reset" class="map-control" onclick="resetMapView()" disabled>Ajuster</button>
+    </div>
+    <p class="map-status" id="map-hint">Pincez pour zoomer, glissez pour déplacer l’image.</p>
+    <button type="button" class="sbtn" id="map-spawn-btn" onclick="spawnMyToken()" disabled>Placer mon pion sur la carte</button>
+    <p class="map-status" id="map-spawn-hint">Rejoignez une table pour placer votre pion.</p>
   </div>
 
   <!-- ══ CROQUIS ══ -->
@@ -1294,6 +1460,13 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
       <div class="test-verdict" id="herbo-roll-verdict"></div>
     </div>
   </div>
+  <nav class="mobile-nav" aria-label="Navigation joueur">
+    <button type="button" class="mobile-nav-btn" data-mobile-target="home" onclick="goPlayerTab('home')"><span aria-hidden="true">⌂</span><span>Héros</span></button>
+    <button type="button" class="mobile-nav-btn" data-mobile-target="combat" onclick="goPlayerTab('combat')"><span aria-hidden="true">⚔</span><span>Combat</span></button>
+    <button type="button" class="mobile-nav-btn" data-mobile-target="des" onclick="goPlayerTab('des')"><span aria-hidden="true">⚄</span><span>Dés</span></button>
+    <button type="button" class="mobile-nav-btn" data-mobile-target="carte" onclick="goPlayerTab('carte')"><span aria-hidden="true">🗺</span><span>Carte</span></button>
+    <button type="button" class="mobile-nav-btn" data-mobile-target="plus" onclick="goPlayerTab('plus')"><span aria-hidden="true">···</span><span>Plus</span></button>
+  </nav>
 </div>
 
 <!-- Handout overlay plein écran -->
@@ -1529,6 +1702,13 @@ const DEFAULT_WFRP1_CONFIG = {
 };
 
 let ws=null, playerId=null, playerName=null, reconnDelay=1000;
+
+let reconnectWanted=false,reconnectTimer=null,reconnectEpoch=0,connectTimeout=null;
+let heartbeatSupported=false,heartbeatPendingAt=0,lastResumeAt=0;
+let nativeAppVisible=true,wakeLockSentinel=null,wakeActive=false,wakeUnavailable=false;
+let wakeWanted=false;try{wakeWanted=localStorage.getItem('grimoire_keep_screen_on')==='1';}catch{}
+let wakeSyncQueue=Promise.resolve();
+
 let gameConfig = DEFAULT_WFRP1_CONFIG;
 let chatMode='gm', myConditions=[], recus=[];
 let isOfflineMode=false;
@@ -1733,6 +1913,7 @@ async function saveCharacterToStorage(charData) {
 }
 
 function updateDeviceHeroSummary() {
+  refreshMobileHome();
   const nameEl = document.getElementById('sum-hero-name');
   const careerEl = document.getElementById('sum-hero-career');
   if (!nameEl) return;
@@ -1804,11 +1985,14 @@ function importHeroFromFile(inputEl) {
 }
 
 function openOfflineMode() {
+  stopCompanionReconnect();
   collect();
   document.getElementById('join').style.display = 'none';
   document.getElementById('app').style.display = 'flex';
   isOfflineMode = true;
   updateStatusBanner();
+  showPlayerDefaultView();
+  void syncWakeLock();
   showToast('🛡️', 'Mode Hors-Ligne', 'Votre fiche est prête (sauvegardée sur cet appareil).', 'success', 3500);
 }
 
@@ -1816,7 +2000,7 @@ function updateStatusBanner() {
   const bar = document.getElementById('status-bar');
   const btn = document.getElementById('conn-toggle-btn');
   if (!bar) return;
-  if (ws && ws.readyState === WebSocket.OPEN) {
+  if (playerTableConnected()) {
     bar.textContent = '🟢 Synchronisé avec le MJ';
     bar.className = 'status ok';
     if (btn) btn.textContent = '📤 Sync';
@@ -1829,15 +2013,19 @@ function updateStatusBanner() {
     bar.className = 'status';
     if (btn) btn.textContent = '🌐 Rejoindre';
   }
+  refreshMobileHome();refreshMapConnection();
 }
 
 function toggleConnectToGM() {
-  if (ws && ws.readyState === WebSocket.OPEN) {
+  if (playerTableConnected()) {
     sendCharacter();
   } else {
+    stopCompanionReconnect();
     document.getElementById('app').style.display = 'none';
     document.getElementById('join').style.display = 'flex';
+    const joinBtn=document.getElementById('join-btn');if(joinBtn){joinBtn.disabled=false;joinBtn.textContent='Rejoindre la Table';}
     isOfflineMode = false;
+    void syncWakeLock();
   }
 }
 
@@ -2130,6 +2318,11 @@ function afficherConsignesPilote(){
 function loadCharFromData(data){
   if(!data)return;
   Object.assign(ch,data);
+  // Les anciennes fiches PC stockaient parfois l'image sous une autre clé.
+  if(Object.hasOwn(data,'portrait')||Object.hasOwn(data,'imageUrl')||Object.hasOwn(data,'avatar')){
+    ch.portrait=data.portrait||data.imageUrl||data.avatar||null;
+    delete ch.imageUrl;delete ch.avatar;
+  }
   setTimeout(afficherConsignesPilote,0);
   const resolvedMaxHp=parseInt(data.maxhp)||parseInt(data.profil?.act?.b)||parseInt(ch.profil?.act?.b)||parseInt(ch.maxhp)||10;
   const resolvedHp=data.hp!==undefined?parseInt(data.hp):(data.bless!==undefined?parseInt(data.bless):(ch.hp!==undefined?parseInt(ch.hp):(parseInt(ch.bless)||resolvedMaxHp)));
@@ -2377,6 +2570,7 @@ function sc(){
 }
 
 function updateHealthState(){
+  refreshMobileHome();
   const cur=parseInt(document.getElementById('f-bless')?.value)||0;
   const maxB=parseInt(ch.profil?.act?.b)||parseInt(ch.maxhp)||10;
   const blessRow = document.querySelector('.bless-row');
@@ -2554,8 +2748,10 @@ function renderSheet(){
   const el=document.getElementById('sheet-content');
   if(!el)return;
 
-  const maxB=parseInt(ch.profil?.act?.b)||0; const blessRow = document.querySelector('.bless-row'); if(blessRow && maxB > 0) blessRow.style.setProperty('--hp-pct', Math.max(0, Math.min(100, (cur/maxB)*100)) + '%');
+  const maxB=parseInt(ch.profil?.act?.b)||parseInt(ch.maxhp)||0;
   const curB=parseInt(ch.bless)||0;
+  const blessRow=document.querySelector('.bless-row');
+  if(blessRow && maxB>0)blessRow.style.setProperty('--hp-pct',Math.max(0,Math.min(100,(curB/maxB)*100))+'%');
   const pct=maxB>0?Math.min(100,Math.round(curB/maxB*100)):0;
   const hpCol=pct>60?'var(--green)':pct>25?'#eab308':'var(--red)';
   let healthTxt='—',healthCol='var(--muted)';
@@ -2614,7 +2810,7 @@ function renderSheet(){
   // ── Hero ──
   let portraitHtml = '';
   if (ch.portrait) {
-    portraitHtml = '<img src="' + ch.portrait + '" style="width:50px;height:50px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);margin-right:12px;flex-shrink:0" alt="Avatar"/>';
+    portraitHtml = '<img src="' + esc(ch.portrait) + '" style="width:50px;height:50px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);margin-right:12px;flex-shrink:0" alt="Avatar"/>';
   }
   html+='<div class="sh-hero" style="display:flex;align-items:center">'
     +portraitHtml
@@ -2624,6 +2820,7 @@ function renderSheet(){
     +([ch.sexe,ch.align].filter(Boolean).length?'<div class="sh-sub">'+[ch.sexe,ch.align].filter(Boolean).map(esc).join(' · ')+'</div>':'')
     +'</div>'
     +'</div>';
+  html+='<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sbtn" style="flex:1" onclick="openPortraitGallery()">✧ Choisir un portrait Céleste</button><button type="button" class="sbtn" style="flex:1" id="sheet-photo-btn" aria-label="Choisir ma photo" onclick="document.getElementById(\'f-avatar-upload\').click()">📷 Ma photo</button></div>';
 
   // ── Blessures ──
   html+='<div class="sh-hp-block">'
@@ -3111,7 +3308,7 @@ async function autoScanLocalNetwork() {
 }
 
 // Retrouve silencieusement la table mémorisée (par son nom) si son IP a changé.
-async function relocateTableByName() {
+async function relocateTableByName(expectedEpoch=null) {
   const savedName = localStorage.getItem('grimoire_server_name');
   if (!savedName || tableScanRunning) return false;
   tableScanRunning = true;
@@ -3120,6 +3317,7 @@ async function relocateTableByName() {
     await scanForTables((host, data) => {
       if (!hit && tableLabel(data, host) === savedName) hit = { host, data };
     }, { stopWhen: () => !!hit });
+    if(expectedEpoch!==null&&(expectedEpoch!==reconnectEpoch||!reconnectWanted))return false;
     if (hit && hit.host !== localStorage.getItem('grimoire_server_addr')) {
       selectTable(hit.host, hit.data, false);
       showToast('🔄', 'Table retrouvée', savedName + ' a changé d\'adresse, reconnexion…', 'info', 3500);
@@ -3132,10 +3330,10 @@ async function relocateTableByName() {
 
 
 // ── Détection d'une nouvelle version de l'APK ──────────────────────────
-// `0.8.31` est remplacé par la vraie version (package.json)
+// `0.8.33` est remplacé par la vraie version (package.json)
 // par scripts/sync-companion.mjs lors de la construction de l'APK. Servie par
 // le PC (navigateur), la page garde le marqueur et ne vérifie rien.
-const APK_VERSION = '0.8.31';
+const APK_VERSION = '0.8.33';
 const RELEASES_API = 'https://api.github.com/repos/LordMadTrix/grimoire/releases/latest';
 
 function isEmbeddedApk() {
@@ -3203,6 +3401,7 @@ function closeTopLayer() {
     const el = document.getElementById(id);
     return el && (el.classList.contains('active') || el.style.display === 'flex');
   };
+  if (isOpen('portrait-gallery')) { closePortraitGallery(); return true; }
   if (isOpen('qr-scanner-modal')) { stopQRScanner(); return true; }
   if (isOpen('roll-request-overlay')) { closeRollRequest(); return true; }
   if (isOpen('handout-overlay')) { closeHandout(); return true; }
@@ -3213,8 +3412,9 @@ function closeTopLayer() {
   // Dans la fiche : revenir au premier onglet avant de sortir
   const app = document.getElementById('app');
   if (app && app.style.display !== 'none') {
-    const tabs = document.querySelectorAll('.tab');
-    if (tabs.length && !tabs[0].classList.contains('active')) { tabs[0].click(); return true; }
+    if(app.classList.contains('map-expanded')){toggleMapExpanded(false);return true;}
+    if(isPlayerPhone()){if(currentPlayerTab()!=='home'){goPlayerTab('home');return true;}}
+    else {const tabs=document.querySelectorAll('.tab');if(tabs.length&&!tabs[0].classList.contains('active')){tabs[0].click();return true;}}
   }
   return false;
 }
@@ -3237,7 +3437,6 @@ function toggleTableHudMode() {
   overlay.style.display = isTableHudOpen ? 'flex' : 'none';
   if (isTableHudOpen) {
     updateTableHudValues();
-    toggleWakeLock();
   }
 }
 
@@ -3265,8 +3464,52 @@ function applyHealthDelta(delta) {
 }
 
 // ── WebSocket ──────────────────────────────────────────────────────────
+
+function clearReconnectTimer(){if(reconnectTimer!==null){clearTimeout(reconnectTimer);reconnectTimer=null;}}
+function clearConnectTimeout(){if(connectTimeout!==null){clearTimeout(connectTimeout);connectTimeout=null;}}
+function closeCompanionSocket(){
+  clearConnectTimeout();heartbeatSupported=false;heartbeatPendingAt=0;playerId=null;
+  const old=ws;ws=null;if(old){try{old.close();}catch{}}
+}
+function stopCompanionReconnect(){
+  reconnectWanted=false;reconnectEpoch++;clearReconnectTimer();closeCompanionSocket();
+  mapView.fresh=false;
+}
+function scheduleReconnect(delay=reconnDelay){
+  if(!reconnectWanted||isOfflineMode||!companionVisible())return;
+  clearReconnectTimer();
+  const epoch=reconnectEpoch;
+  reconnectTimer=setTimeout(async()=>{
+    reconnectTimer=null;
+    if(epoch!==reconnectEpoch||!reconnectWanted||isOfflineMode||!companionVisible()||playerTableConnected()||ws?.readyState===WebSocket.CONNECTING)return;
+    reconnDelay=Math.min(reconnDelay*2,8000);
+    if(delay>=4000){try{await relocateTableByName(epoch);}catch{}}
+    if(epoch!==reconnectEpoch||!reconnectWanted||isOfflineMode||!companionVisible()||playerTableConnected()||ws?.readyState===WebSocket.CONNECTING)return;
+    connect();
+  },delay);
+}
+function failCompanionSocket(socket){
+  if(ws!==socket)return;
+  closeCompanionSocket();mapView.fresh=false;refreshMapConnection();
+  const btn=document.getElementById('join-btn');
+  if(btn&&document.getElementById('join').style.display!=='none'){btn.textContent='Rejoindre la Table';btn.disabled=false;}
+  if(reconnectWanted){showStatus('Déconnecté · reconnexion…',false);scheduleReconnect();}
+  else showStatus('Déconnecté',false);
+}
+function heartbeatTick(){
+  if(!heartbeatSupported||!playerTableConnected()||!companionVisible()||!reconnectWanted)return;
+  const socket=ws,now=Date.now();
+  if(heartbeatPendingAt){
+    if(now-heartbeatPendingAt>=10000)failCompanionSocket(socket);
+    return;
+  }
+  heartbeatPendingAt=now;
+  try{socket.send(JSON.stringify({event:'client_ping',data:{}}));}
+  catch{failCompanionSocket(socket);}
+}
+
 function connect(){
-  if(ws){ws.close();ws=null;}
+  clearReconnectTimer();closeCompanionSocket();
   const targetHost = getResolvedTargetHost();
   if (!targetHost) {
     const errEl = document.getElementById('join-error');
@@ -3277,6 +3520,7 @@ function connect(){
     const btn = document.getElementById('join-btn');
     if (btn) { btn.textContent = 'Rejoindre la Table'; btn.disabled = false; }
     autoScanLocalNetwork();
+    if(reconnectWanted)scheduleReconnect();
     return;
   }
   const srvInp = document.getElementById('server-address');
@@ -3296,25 +3540,35 @@ function connect(){
     }
     const btn = document.getElementById('join-btn');
     if (btn) { btn.textContent = 'Rejoindre la Table'; btn.disabled = false; }
-    return;
+    if(reconnectWanted)scheduleReconnect();return;
   }
 
-  ws.onopen=()=>{
-    reconnDelay=1000;
-    ws.send(JSON.stringify({event:'join',data:{name:playerName,password:playerPassword||undefined}}));
+  const socket=ws;
+  connectTimeout=setTimeout(()=>{if(ws===socket&&!playerId)failCompanionSocket(socket);},20000);
+  socket.onopen=()=>{
+    if(ws!==socket)return;
+    socket.send(JSON.stringify({event:'join',data:{name:playerName,password:playerPassword||undefined}}));
     showStatus('Connexion…',true);
   };
-  ws.onmessage=(e)=>{
+  socket.onmessage=(e)=>{
+    if(ws!==socket)return;
     try{
       const env=JSON.parse(e.data);
+      heartbeatPendingAt=0;
       if(env.event==='welcome'){
         playerId=env.data.id;
+        reconnectWanted=true;reconnDelay=1000;clearConnectTimeout();heartbeatSupported=env.data.heartbeat===true;
+        if(mapView.tableHost && mapView.tableHost!==targetHost)clearMapSnapshot();
+        mapView.fresh=false;
         // Connexion confirmée : afficher l'app
+        const firstEntry=document.getElementById('app').style.display!=='flex';
         document.getElementById('join').style.display='none';
         document.getElementById('app').style.display='flex';
         isOfflineMode=false;
         if(!document.getElementById('f-nom').value)sv('f-nom',playerName);
         updateStatusBanner();
+        if(firstEntry)showPlayerDefaultView();
+        void syncWakeLock();heartbeatTick();
         // Synchroniser immédiatement notre fiche locale avec le MJ
         sendCharacter(true);
         envoyerEntreSeances();
@@ -3327,8 +3581,11 @@ function connect(){
         }
         const btn=document.getElementById('join-btn');
         if(btn){btn.textContent='Rejoindre la Table';btn.disabled=false;}
+        stopCompanionReconnect();
+        document.getElementById('app').style.display='none';
+        document.getElementById('join').style.display='flex';
+        void syncWakeLock();
         showStatus('Mot de passe incorrect',false);
-        if(ws){ws.close();ws=null;}
       }else if(env.event==='game_config'){
         gameConfig=env.data;
         populateRaceDropdown();
@@ -3405,6 +3662,7 @@ function connect(){
         const isActive = env.data.active !== false;
         const bar=document.getElementById('your-turn-bar');
         if(bar) bar.style.display = (isMe && isActive) ? 'block' : 'none';
+        refreshMobileHome();
         if(isMe && isActive){
           showToast('⚔️','Combat','C\'est votre tour de jouer !','warn',0);
           if(navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
@@ -3444,8 +3702,9 @@ function connect(){
       }else if(env.event==='ai_response'){
         addAiMsg(env.data.response || env.data.error, false);
       }else if(env.event==='map_snapshot'){
-        const img = document.getElementById('map-img');
-        if(img) img.src = env.data.image_data;
+        receiveMapSnapshot(env.data.image_data,env.data);
+      }else if(env.event==='map_live_state'){
+        receiveMapLiveState(env.data);
       }else if(env.event==='sketch_sync'){
         if(env.data.target_id === playerId) return;
         drawExternalSketch(env.data.points, env.data.color);
@@ -3477,7 +3736,8 @@ function connect(){
       }
     }catch(err){}
   };
-  ws.onerror=()=>{
+  socket.onerror=()=>{
+    if(ws!==socket)return;
     showStatus('Erreur de connexion',false);
     const btn=document.getElementById('join-btn');
     if(btn){btn.textContent='Rejoindre la Table';btn.disabled=false;}
@@ -3486,28 +3746,12 @@ function connect(){
       errEl.textContent='Impossible de contacter le serveur MJ. Vérifiez la connexion Wi-Fi.';
       errEl.style.display='block';
     }
+    failCompanionSocket(socket);
   };
-  ws.onclose=()=>{
-    const btn=document.getElementById('join-btn');
-    if(btn && document.getElementById('join').style.display !== 'none'){
-      btn.textContent='Rejoindre la Table';
-      btn.disabled=false;
-    }
-    // Reconnecter automatiquement uniquement si le joueur était déjà authentifié
-    if(playerId){
-      showStatus('Déconnecté — reconnexion…',false);
-      setTimeout(async()=>{
-        reconnDelay=Math.min(reconnDelay*2,8000);
-        if(reconnDelay>=4000) await relocateTableByName();
-        connect();
-      },reconnDelay);
-    } else {
-      showStatus('Déconnecté',false);
-    }
-  };
+  socket.onclose=()=>failCompanionSocket(socket);
 }
 function send(event,data){
-  if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({event,data}));
+  if(playerTableConnected())ws.send(JSON.stringify({event,data}));
 }
 
 function playMobileSfx(sfxId) {
@@ -3696,6 +3940,7 @@ function joinGame(){
     else alert('Entrez votre nom de personnage !');
     return;
   }
+  stopCompanionReconnect();reconnDelay=1000;
   playerPassword=document.getElementById('player-password').value.trim()||null;
   playerName=n;
   try{
@@ -3716,6 +3961,7 @@ function joinGame(){
     btn.disabled=true;
   }
   try{
+    if(mapView.ready)clearMapSnapshot();
     connect();
   }catch(e){
     if(btn){btn.textContent='Rejoindre la Table';btn.disabled=false;}
@@ -3756,15 +4002,155 @@ function showPrivateMessage(msg){
   showToast('🔒','Message du MJ',msg,'accent',10000);
   if(navigator.vibrate)navigator.vibrate([80,40,80]);
 }
+// Navigation mobile : les anciens boutons restent la source de leurs hooks de rendu.
+function isPlayerPhone(){return window.matchMedia('(max-width: 767px), (max-height: 600px) and (hover: none) and (pointer: coarse)').matches;}
+function currentPlayerTab(){return (document.querySelector('#app .panel.active')?.id||'tab-perso').slice(4);}
+function goPlayerTab(id){
+  const oldButton=document.querySelector('.tabs .tab[data-player-tab="'+id+'"]');
+  if(oldButton){oldButton.click();return;}
+  showTab(null,id);
+}
+function showPlayerDefaultView(){goPlayerTab(isPlayerPhone()?'home':'perso');}
+function syncPlayerNavigation(id){
+  const selected=['home','combat','des','carte'].includes(id)?id:'plus';
+  document.querySelectorAll('.mobile-nav-btn').forEach(button=>{
+    const active=button.dataset.mobileTarget===selected;
+    button.classList.toggle('active',active);
+    if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+  });
+  document.getElementById('app')?.classList.toggle('mobile-play-panel',id==='combat'||id==='carte');
+}
+function playerTableConnected(){return !!(playerId && ws && ws.readyState===WebSocket.OPEN);}
+function refreshMobileHome(){
+  const name=document.getElementById('mobile-hero-name');if(!name)return;
+  name.textContent=gv('f-nom')||ch.nom||playerName||'Mon personnage';
+  document.getElementById('mobile-hero-detail').textContent=[ch.car||ch.voc,ch.race].filter(Boolean).join(' · ')||'Fiche du joueur';
+  const max=Math.max(1,parseInt(ch.profil?.act?.b)||parseInt(ch.maxhp)||10);
+  const hp=Math.max(0,Math.min(max,parseInt(gv('f-bless'))||0));
+  document.getElementById('mobile-hp').textContent=hp;document.getElementById('mobile-maxhp').textContent=max;
+  const meter=document.getElementById('mobile-hp-track');meter.setAttribute('aria-valuemax',max);meter.setAttribute('aria-valuenow',hp);
+  const fill=document.getElementById('mobile-hp-fill');fill.style.width=(100*hp/max)+'%';fill.style.background=hp===0?'var(--red)':hp<=3?'#f97316':'#79b79a';
+  const img=document.getElementById('mobile-avatar-img'),fallback=document.getElementById('mobile-avatar-fallback'),portrait=ch.portrait||'';
+  if(portrait){if(img.getAttribute('src')!==portrait)img.src=portrait;img.hidden=false;fallback.hidden=true;}else{img.removeAttribute('src');img.hidden=true;fallback.hidden=false;}
+  const conditions=document.getElementById('mobile-home-conditions');conditions.replaceChildren();
+  for(const condition of myConditions){const span=document.createElement('span');span.className='cond-tag';span.textContent=String(condition);conditions.append(span);}
+  const turn=document.getElementById('your-turn-bar');document.getElementById('mobile-home-turn').style.display=turn?.style.display==='block'?'block':'none';
+  const connected=playerTableConnected();
+  document.getElementById('mobile-table-title').textContent=connected?'Table du MJ connectée':'Prêt à jouer ?';
+  document.getElementById('mobile-table-description').textContent=connected?'Votre fiche reste synchronisée avec le MJ.':'Connectez-vous au même Wi-Fi.';
+  document.getElementById('mobile-home-connect').textContent=connected?'Synchroniser ma fiche':'Rejoindre la table';
+  refreshWakeLockLabel();
+}
+
+// Vue carte : zoom/panoramique local, aucun accès supplémentaire au contenu du MJ.
+const mapView={tableHost:null,fresh:false,zoom:1,x:0,y:0,fitW:0,fitH:0,ready:false,pointers:new Map(),gesture:null,liveState:'off',mapKey:null,imageSeq:0};
+function mapBounds(){const c=document.getElementById('map-container');return {x:Math.max(0,(mapView.fitW*mapView.zoom-c.clientWidth)/2),y:Math.max(0,(mapView.fitH*mapView.zoom-c.clientHeight)/2)};}
+function applyMapView(){
+  const img=document.getElementById('map-img'),b=mapBounds();
+  mapView.x=Math.max(-b.x,Math.min(b.x,mapView.x));mapView.y=Math.max(-b.y,Math.min(b.y,mapView.y));
+  img.style.transform='translate(-50%,-50%) translate('+mapView.x+'px,'+mapView.y+'px) scale('+mapView.zoom+')';
+  document.getElementById('map-zoom-label').textContent=Math.round(mapView.zoom*100)+' %';
+  document.getElementById('map-zoom-out').disabled=!mapView.ready||mapView.zoom<=1;
+  document.getElementById('map-zoom-in').disabled=!mapView.ready||mapView.zoom>=5;
+  document.getElementById('map-reset').disabled=!mapView.ready;
+}
+function toggleMapExpanded(force){const app=document.getElementById('app'),on=typeof force==='boolean'?force:!app.classList.contains('map-expanded');app.classList.toggle('map-expanded',on);const btn=document.getElementById('map-expand');btn.setAttribute('aria-pressed',String(on));btn.textContent=on?'Quitter plein écran':'Plein écran';requestAnimationFrame(layoutMapView);}
+function layoutMapView(){
+  const c=document.getElementById('map-container'),img=document.getElementById('map-img');
+  if(!mapView.ready||!img.naturalWidth||!c.clientWidth||!c.clientHeight)return;
+  const scale=Math.min(c.clientWidth/img.naturalWidth,c.clientHeight/img.naturalHeight);
+  mapView.fitW=img.naturalWidth*scale;mapView.fitH=img.naturalHeight*scale;
+  img.style.width=mapView.fitW+'px';img.style.height=mapView.fitH+'px';applyMapView();
+}
+function resetMapView(){mapView.zoom=1;mapView.x=0;mapView.y=0;applyMapView();}
+function changeMapZoom(delta){if(!mapView.ready)return;mapView.zoom=Math.max(1,Math.min(5,mapView.zoom+delta));applyMapView();}
+function refreshMapConnection(){
+  const btn=document.getElementById('map-spawn-btn');if(!btn)return;
+  const connected=playerTableConnected();btn.disabled=!connected;
+  document.getElementById('map-spawn-hint').textContent=connected?'Le pion apparaîtra au centre de la vue du MJ.':'Rejoignez une table pour placer votre pion.';
+  const status=document.getElementById('map-status');
+  if(!connected)status.textContent=mapView.ready?'Dernier aperçu · hors ligne':'En attente du MJ';
+  else if(mapView.liveState==='live' && mapView.ready && mapView.fresh)status.textContent='● Carte en direct';
+  else if(mapView.liveState==='paused')status.textContent=mapView.ready?'Carte en pause · dernier aperçu':'Carte en pause';
+  else if(mapView.liveState==='waiting')status.textContent='Carte en direct · en attente';
+  else status.textContent=mapView.ready?(mapView.fresh?'Carte reçue du MJ':'Dernier aperçu de la table'):'En attente du MJ';
+}
+function clearMapSnapshot(){
+  const img=document.getElementById('map-img');mapView.imageSeq++;
+  img.onload=null;img.onerror=null;img.removeAttribute('src');img.hidden=true;
+  mapView.tableHost=null;mapView.fresh=false;mapView.ready=false;mapView.liveState='off';mapView.mapKey=null;mapView.pointers.clear();mapView.gesture=null;
+  const empty=document.getElementById('map-empty');empty.hidden=false;empty.querySelector('strong').textContent='Aucune carte partagée';empty.querySelector('span').textContent="Demandez au MJ d'envoyer un aperçu de la carte. Elle apparaîtra ici.";
+  resetMapView();refreshMapConnection();
+}
+function receiveMapLiveState(data){
+  if(!data||!['off','waiting','paused'].includes(data.state))return;
+  if(data.clear)clearMapSnapshot();
+  mapView.liveState=data.state;refreshMapConnection();
+}
+function receiveMapSnapshot(data,meta={}){
+  if(typeof data!=='string'||!data)return;
+  mapView.tableHost=currentServerAddr;
+  const img=document.getElementById('map-img');
+  // Une image ancienne en cours de décodage ne peut pas ressurgir après
+  // changement de table, effacement ou réception d'une nouvelle image.
+  const seq=++mapView.imageSeq;
+  const key=meta.live===true && typeof meta.map_key==='string'?meta.map_key:null;
+  const oldW=img.naturalWidth,oldH=img.naturalHeight;
+  const sameKey=key!==null && key===mapView.mapKey;
+  if(key!==null && mapView.mapKey!==null && !sameKey){img.hidden=true;mapView.ready=false;document.getElementById('map-empty').hidden=false;resetMapView();}
+  mapView.liveState=meta.live===true?'live':'off';
+  const failed=()=>{
+    if(seq!==mapView.imageSeq)return;
+    mapView.ready=false;mapView.fresh=false;img.hidden=true;const empty=document.getElementById('map-empty');empty.hidden=false;empty.querySelector('strong').textContent='Carte indisponible';empty.querySelector('span').textContent='Demandez au MJ de renvoyer un aperçu.';resetMapView();refreshMapConnection();
+  };
+  if(!/^data:image\/(png|jpeg);base64,/i.test(data)){failed();return;}
+  const fetched=new Image();
+  fetched.onerror=failed;
+  fetched.onload=()=>{
+    if(seq!==mapView.imageSeq)return;
+    const finish=()=>{
+      if(seq!==mapView.imageSeq)return;
+      if(!mapView.ready || (key!==null?!sameKey:(oldW!==img.naturalWidth||oldH!==img.naturalHeight))){mapView.zoom=1;mapView.x=0;mapView.y=0;}
+      mapView.ready=true;mapView.fresh=true;mapView.mapKey=key;img.hidden=false;document.getElementById('map-empty').hidden=true;
+      layoutMapView();refreshMapConnection();
+    };
+    img.onload=finish;img.onerror=failed;
+    if(img.getAttribute('src')===data && img.complete && img.naturalWidth)finish();else img.src=data;
+  };
+  fetched.src=data;
+}
+function mapGestureStart(){
+  const points=[...mapView.pointers.values()];
+  if(points.length>=2){const [a,b]=points;mapView.gesture={kind:'pinch',distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),zoom:mapView.zoom,x:mapView.x,y:mapView.y,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};}
+  else if(points.length===1){const p=points[0];mapView.gesture={kind:'drag',px:p.x,py:p.y,x:mapView.x,y:mapView.y};}
+  else mapView.gesture=null;
+}
+function setupMapGestures(){
+  const c=document.getElementById('map-container');
+  c.addEventListener('pointerdown',e=>{if(!mapView.ready)return;mapView.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});c.setPointerCapture(e.pointerId);mapGestureStart();});
+  c.addEventListener('pointermove',e=>{
+    if(!mapView.pointers.has(e.pointerId)||!mapView.gesture)return;
+    mapView.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const g=mapView.gesture,points=[...mapView.pointers.values()];
+    if(g.kind==='pinch'&&points.length>=2){const [a,b]=points;const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;const z=Math.max(1,Math.min(5,g.zoom*Math.hypot(a.x-b.x,a.y-b.y)/g.distance));const rect=c.getBoundingClientRect();const ax=g.cx-(rect.left+rect.width/2),ay=g.cy-(rect.top+rect.height/2);mapView.x=cx-g.cx+ax+(g.x-ax)*(z/g.zoom);mapView.y=cy-g.cy+ay+(g.y-ay)*(z/g.zoom);mapView.zoom=z;}
+    else if(g.kind==='drag'&&points.length===1){mapView.x=g.x+e.clientX-g.px;mapView.y=g.y+e.clientY-g.py;}
+    applyMapView();
+  });
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(event,e=>{if(mapView.pointers.delete(e.pointerId))mapGestureStart();});
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(layoutMapView).observe(c);else window.addEventListener('resize',layoutMapView);
+}
 function showTab(btn,id){
+  const panel=document.getElementById('tab-'+id);if(!panel)return;
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  document.getElementById('tab-'+id).classList.add('active');
-  btn.classList.add('active');
+  panel.classList.add('active');if(btn)btn.classList.add('active');
+  if(id!=='carte'&&document.getElementById('app').classList.contains('map-expanded'))toggleMapExpanded(false);
+  syncPlayerNavigation(id);refreshMobileHome();
+  if(id==='carte')requestAnimationFrame(layoutMapView);
 }
 function showStatus(msg,ok){
   const bar=document.getElementById('status-bar');
   bar.textContent=msg;bar.className='status '+(ok?'ok':'err');
+  refreshMobileHome();refreshMapConnection();
 }
 
 // ── Groupe ─────────────────────────────────────────────────────────────
@@ -3801,6 +4187,7 @@ function renderGroupState(data){
 }
 
 function renderMyConditions(){
+  refreshMobileHome();
   const el=document.getElementById('my-conditions');
   if(!el)return;
   if(!myConditions.length){el.innerHTML='<span style="color:var(--muted);font-size:12px">Aucune condition active</span>';return;}
@@ -4064,11 +4451,166 @@ function sendSketch(){
 }
 
 function spawnMyToken() {
+  if(!playerTableConnected())return;
   if(!confirm('Voulez-vous placer votre pion sur la carte du MJ ?')) return;
+  sendCharacter(true); // Le serveur reçoit le portrait et les PV avant le placement.
   send('spawn_token', {});
-  showStatus('Requête de placement envoyée !', true);
+  showStatus('Pion demandé · carte actualisée si le MJ partage en direct.', true);
 }
 
+// Galerie Céleste : catalogue local (PWA/ APK), médias publics déjà utilisés
+// par Grimoire. Aucune route Drive libre, aucun accès aux cartes ou au coffre.
+const portraitGallery = { catalog:null, page:0, request:null, epoch:0, busy:false, trigger:null };
+const PORTRAIT_PAGE_SIZE=36;
+function portraitSearchKey(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+function portraitGalleryOpen(){return document.getElementById('portrait-gallery').classList.contains('active');}
+function portraitImageUrl(id,size){return 'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w'+size;}
+function setPortraitStatus(message){document.getElementById('portrait-status').textContent=message;}
+function openPortraitGallery(){
+  if(portraitGalleryOpen())return;
+  avatarUploadEpoch++;
+  portraitGallery.trigger=document.activeElement;portraitGallery.epoch++;
+  document.getElementById('portrait-gallery').classList.add('active');
+  document.getElementById('portrait-close').focus();
+  document.getElementById('portrait-search').value='';
+  document.getElementById('portrait-category').value='';
+  if(portraitGallery.catalog)renderPortraitGallery(true);else loadPortraitGallery();
+}
+function closePortraitGallery(){
+  portraitGallery.epoch++;
+  portraitGallery.request?.abort();portraitGallery.request=null;portraitGallery.busy=false;
+  document.getElementById('portrait-gallery').classList.remove('active');
+  document.getElementById('portrait-grid').replaceChildren();
+  const trigger=portraitGallery.trigger;portraitGallery.trigger=null;
+  if(trigger?.isConnected)trigger.focus();
+}
+async function loadPortraitGallery(){
+  if(!portraitGalleryOpen())return;
+  portraitGallery.request?.abort();
+  const controller=new AbortController(),epoch=++portraitGallery.epoch;
+  portraitGallery.request=controller;portraitGallery.busy=true;
+  const timer=setTimeout(()=>controller.abort(),12000);
+  document.getElementById('portrait-retry').hidden=true;
+  document.getElementById('portrait-pagination').hidden=true;
+  document.getElementById('portrait-grid').replaceChildren();
+  setPortraitStatus('Chargement du catalogue de tokens…');
+  setPortraitControls(true);
+  try {
+    const response=await fetch('/portrait-tokens.json',{signal:controller.signal,credentials:'same-origin'});
+    if(!response.ok)throw new Error('catalogue indisponible');
+    const raw=await response.text();
+    if(raw.length>1500000)throw new Error('catalogue trop volumineux');
+    const data=JSON.parse(raw),seen=new Set();
+    if(!Array.isArray(data))throw new Error('catalogue invalide');
+    // La projection locale contient uniquement id/name/category et a déjà
+    // exclu toute source hors Token. Vérifier également sa forme côté mobile.
+    const list=data.filter(row=>row && typeof row.id==='string' && /^[A-Za-z0-9_-]{10,100}$/.test(row.id)
+      && typeof row.name==='string' && row.name.trim() && row.name.length<=240
+      && typeof row.category==='string' && row.category.trim() && row.category.length<=200
+      && Object.keys(row).every(key=>['id','name','category'].includes(key))
+      && !seen.has(row.id) && seen.add(row.id));
+    if(!list.length)throw new Error('aucun token');
+    if(epoch!==portraitGallery.epoch||!portraitGalleryOpen())return;
+    portraitGallery.catalog=list.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+    const category=document.getElementById('portrait-category');
+    category.replaceChildren(new Option('Toutes les catégories',''));
+    [...new Set(list.map(r=>r.category))].sort((a,b)=>a.localeCompare(b,'fr')).forEach(label=>category.add(new Option(label,label)));
+    portraitGallery.busy=false;setPortraitControls(false);renderPortraitGallery(true);
+  }catch(e){
+    if(epoch!==portraitGallery.epoch||!portraitGalleryOpen())return;
+    portraitGallery.busy=false;setPortraitControls(false);
+    setPortraitStatus('Galerie indisponible. Réessayez, ou chargez votre propre image.');
+    document.getElementById('portrait-retry').hidden=false;
+  }finally{
+    clearTimeout(timer);
+    if(portraitGallery.request===controller)portraitGallery.request=null;
+  }
+}
+function setPortraitControls(disabled){
+  for(const id of ['portrait-search','portrait-category'])document.getElementById(id).disabled=disabled;
+  document.querySelectorAll('#portrait-grid button').forEach(button=>button.disabled=disabled);
+  if(disabled){document.getElementById('portrait-prev').disabled=true;document.getElementById('portrait-next').disabled=true;}
+  else updatePortraitPager();
+}
+function updatePortraitPager(){
+  const count=Number(document.getElementById('portrait-pagination').dataset.pages)||1;
+  document.getElementById('portrait-prev').disabled=portraitGallery.busy||portraitGallery.page===0;
+  document.getElementById('portrait-next').disabled=portraitGallery.busy||portraitGallery.page>=count-1;
+}
+function renderPortraitGallery(resetPage=false){
+  if(!portraitGalleryOpen()||!portraitGallery.catalog||portraitGallery.busy)return;
+  if(resetPage)portraitGallery.page=0;
+  const query=portraitSearchKey(document.getElementById('portrait-search').value);
+  const category=document.getElementById('portrait-category').value;
+  const filtered=portraitGallery.catalog.filter(row=>(!category||row.category===category)&&(!query||portraitSearchKey(row.name+' '+row.category).includes(query)));
+  const pageCount=Math.max(1,Math.ceil(filtered.length/PORTRAIT_PAGE_SIZE));
+  portraitGallery.page=Math.min(portraitGallery.page,pageCount-1);
+  const grid=document.getElementById('portrait-grid');grid.replaceChildren();grid.scrollTop=0;
+  for(const row of filtered.slice(portraitGallery.page*PORTRAIT_PAGE_SIZE,(portraitGallery.page+1)*PORTRAIT_PAGE_SIZE)){
+    const button=document.createElement('button');button.type='button';button.className='portrait-card';button.title=row.name;button.setAttribute('aria-label','Choisir '+row.name);
+    const frame=document.createElement('span');frame.className='portrait-card-image';frame.textContent='✧';
+    const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.onerror=()=>{img.hidden=true;};img.src=portraitImageUrl(row.id,180);frame.appendChild(img);
+    const name=document.createElement('span');name.className='portrait-card-name';name.textContent=row.name;
+    button.append(frame,name);button.onclick=()=>pickCelestialPortrait(row.id);grid.appendChild(button);
+  }
+  setPortraitStatus(filtered.length?`${filtered.length} token${filtered.length===1?'':'s'} • touchez un portrait pour le choisir.`:'Aucun token trouvé. Modifiez la recherche ou la catégorie.');
+  const pagination=document.getElementById('portrait-pagination');pagination.hidden=pageCount<=1;pagination.dataset.pages=String(pageCount);
+  document.getElementById('portrait-page').textContent=`${portraitGallery.page+1} / ${pageCount}`;
+  setPortraitControls(false);
+}
+function changePortraitPage(delta){
+  if(portraitGallery.busy)return;
+  portraitGallery.page=Math.max(0,portraitGallery.page+delta);renderPortraitGallery();
+}
+async function pickCelestialPortrait(id){
+  const row=portraitGallery.catalog?.find(item=>item.id===id);
+  if(!portraitGalleryOpen()||portraitGallery.busy||!row)return;
+  const controller=new AbortController(),epoch=++portraitGallery.epoch;
+  const heroId=ch.id||ch.nom;
+  portraitGallery.request=controller;portraitGallery.busy=true;setPortraitControls(true);
+  setPortraitStatus('Téléchargement de « '+row.name+' »…');
+  let objectUrl=null;
+  const timer=setTimeout(()=>controller.abort(),15000);
+  try {
+    // La seule URL est dérivée d'un ID valide du catalogue. Pas de cookies
+    // Google ni d'authentification, pas de chemin/URL libre du joueur.
+    const response=await fetch(portraitImageUrl(row.id,512),{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+    if(!response.ok)throw new Error('image indisponible');
+    const contentType=(response.headers.get('content-type')||'').split(';')[0];
+    if(!/^image\/(?:png|webp|jpeg)$/i.test(contentType)||Number(response.headers.get('content-length'))>5000000)throw new Error('format image invalide');
+    const blob=await response.blob();if(!blob.size||blob.size>5000000)throw new Error('image trop volumineuse');
+    objectUrl=URL.createObjectURL(blob);
+    const image=new Image();
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=objectUrl;});
+    if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth>4096||image.naturalHeight>4096)throw new Error('dimensions invalides');
+    const ratio=Math.min(1,384/Math.max(image.naturalWidth,image.naturalHeight)),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
+    const ctx=canvas.getContext('2d');if(!ctx)throw new Error('image indisponible');ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    const data=canvas.toDataURL('image/png');
+    if(!data.startsWith('data:image/png;base64,')||data.length>1200000)throw new Error('portrait trop volumineux');
+    if(epoch!==portraitGallery.epoch||!portraitGalleryOpen())return;
+    if(heroId!==(ch.id||ch.nom))throw new Error('personnage changé');
+    ch.portrait=data;delete ch.imageUrl;delete ch.avatar;showAvatarPreview(data);sc();
+    closePortraitGallery();
+    if(document.getElementById('tab-fiche').classList.contains('active'))renderSheet();
+    showToast('✧','Portrait Céleste',row.name+' sélectionné','success',3000);
+  }catch(e){
+    if(epoch!==portraitGallery.epoch||!portraitGalleryOpen())return;
+    portraitGallery.busy=false;setPortraitControls(false);
+    setPortraitStatus('Image indisponible. Vérifiez Internet ou choisissez un autre token. Votre portrait actuel est conservé.');
+  }finally{
+    clearTimeout(timer);if(objectUrl)URL.revokeObjectURL(objectUrl);
+    if(portraitGallery.request===controller)portraitGallery.request=null;
+  }
+}
+document.addEventListener('keydown',event=>{
+  if(!portraitGalleryOpen())return;
+  if(event.key==='Escape'){event.preventDefault();closePortraitGallery();return;}
+  if(event.key==='Tab'){
+    const focusable=[...document.querySelectorAll('#portrait-gallery button:not([disabled]),#portrait-gallery input:not([disabled]),#portrait-gallery select:not([disabled])')].filter(el=>el.offsetParent!==null);
+    if(focusable.length){const first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
+  }
+});
 function showAvatarPreview(base64) {
   const container = document.getElementById('avatar-preview-container');
   const img = document.getElementById('f-avatar-preview');
@@ -4080,21 +4622,43 @@ function showAvatarPreview(base64) {
   }
 }
 
-function uploadAvatar(input) {
-  const file = input.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onloadend = () => {
-    const base64 = reader.result;
-    ch.portrait = base64;
-    showAvatarPreview(base64);
-    sc();
-    showToast('📁', 'Avatar', 'Image chargée avec succès', 'success', 3000);
-  };
-  reader.readAsDataURL(file);
+let avatarUploadEpoch=0;
+async function uploadAvatar(input) {
+  const file=input.files?.[0];
+  if(!file)return;
+  // La photo est redimensionnée sur le GSM, sans métadonnées EXIF.
+  input.value='';
+  const epoch=++avatarUploadEpoch,heroId=ch.id||ch.nom;
+  let objectUrl=null;
+  try{
+    const type=(file.type||'').toLowerCase();
+    if(!/^image\/(?:jpeg|png|webp)$/.test(type)&&!(type===''&&/\.(?:jpe?g|png|webp)$/i.test(file.name)))throw new Error('Choisissez une image JPG, PNG ou WebP.');
+    if(!file.size||file.size>20000000)throw new Error('La photo doit faire moins de 20 Mo.');
+    objectUrl=URL.createObjectURL(file);
+    const image=new Image();
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Cette photo est illisible.'));image.src=objectUrl;});
+    if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>50000000)throw new Error('La photo est trop grande (50 mégapixels maximum).');
+    const ratio=Math.min(1,384/Math.max(image.naturalWidth,image.naturalHeight));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));
+    canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
+    const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Impossible de préparer la photo.');
+    ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    const data=canvas.toDataURL('image/png');
+    if(!data.startsWith('data:image/png;base64,')||data.length>1200000)throw new Error('La photo est trop volumineuse.');
+    if(epoch!==avatarUploadEpoch||heroId!==(ch.id||ch.nom))return;
+    ch.portrait=data;delete ch.imageUrl;delete ch.avatar;
+    showAvatarPreview(data);sc();
+    if(document.getElementById('tab-fiche').classList.contains('active'))renderSheet();
+    showToast('📷','Ma photo','Photo enregistrée dans la fiche','success',3000);
+  }catch(e){
+    if(epoch!==avatarUploadEpoch)return;
+    showToast('📷','Photo non importée',e?.message||'Image invalide. Le portrait précédent est conservé.','danger',5000);
+  }finally{if(objectUrl)URL.revokeObjectURL(objectUrl);}
 }
 
 async function generateAvatar() {
+  avatarUploadEpoch++;
   const name = document.getElementById('f-nom').value.trim() || playerName || 'Héros';
   const style = 'adventurer';
   const url = `https://api.dicebear.com/7.x/${style}/svg?seed=${encodeURIComponent(name)}`;
@@ -4183,41 +4747,94 @@ sc = function() {
 };
 
 // ── Wake Lock API ───────────────────────────────────────────────────
-let wakeLockSentinel = null;
-async function toggleWakeLock() {
-  const btn = document.getElementById('wakelock-btn');
-  if ('wakeLock' in navigator) {
-    if (wakeLockSentinel === null) {
-      try {
-        wakeLockSentinel = await navigator.wakeLock.request('screen');
-        if (btn) {
-          btn.innerText = '👁️ Écran : Actif';
-          btn.classList.add('active');
-        }
-        wakeLockSentinel.addEventListener('release', () => {
-          wakeLockSentinel = null;
-          if (btn) {
-            btn.innerText = '👁️ Écran : Auto';
-            btn.classList.remove('active');
+
+/** L'intention du joueur est indépendante du verrou effectivement accordé par l'OS. */
+function nativeScreenAwake(){
+  const cap=window.Capacitor;
+  return cap?.isNativePlatform?.() ? cap.Plugins?.ScreenAwake : null;
+}
+function companionVisible(){return nativeAppVisible && document.visibilityState==='visible';}
+function companionOpen(){return document.getElementById('app')?.style.display==='flex';}
+function refreshWakeLockLabel(){
+  const label=wakeWanted?(wakeActive?'Activé':wakeUnavailable?'Indisponible':'En attente'):'Auto';
+  const btn=document.getElementById('wakelock-btn');
+  if(btn){btn.textContent='☀ Écran : '+label;btn.classList.toggle('active',wakeActive);btn.setAttribute('aria-pressed',String(wakeWanted));}
+  const mobile=document.getElementById('mobile-wake-label');if(mobile)mobile.textContent='Garder l’écran allumé : '+label;
+  for(const id of ['mobile-wake-toggle','home-wake-btn']){
+    const b=document.getElementById(id);if(b){b.setAttribute('aria-pressed',String(wakeWanted));b.classList.toggle('wake-active',wakeActive);}
+  }
+  const home=document.getElementById('home-wake-status');if(home)home.textContent=label;
+}
+function syncWakeLock(){
+  const apply=async()=>{
+    const desired=wakeWanted&&companionOpen()&&companionVisible();
+    const native=nativeScreenAwake();
+    if(native){
+      // FLAG_KEEP_SCREEN_ON n'affecte que la fenêtre de l'application.
+      try{
+        const result=await native.setEnabled({enabled:desired});
+        wakeActive=Boolean(result?.enabled)&&desired;wakeUnavailable=desired&&!wakeActive;
+      }catch{wakeActive=false;wakeUnavailable=desired;}
+    }else if(desired){
+      if(!navigator.wakeLock?.request){wakeActive=false;wakeUnavailable=true;}
+      else if(!wakeLockSentinel||wakeLockSentinel.released){
+        try{
+          const sentinel=await navigator.wakeLock.request('screen');
+          if(!wakeWanted||!companionVisible()||!companionOpen()){await sentinel.release();wakeActive=false;}
+          else{
+            wakeLockSentinel=sentinel;wakeActive=!sentinel.released;wakeUnavailable=false;
+            sentinel.addEventListener('release',()=>{
+              if(wakeLockSentinel!==sentinel)return;
+              wakeLockSentinel=null;wakeActive=false;refreshWakeLockLabel();
+            });
           }
-        });
-        showToast('👁️', 'Écran Verrouillé', 'Votre écran restera allumé pendant la partie.', 'success', 3000);
-      } catch (err) {
-        console.error('WakeLock request failed:', err);
-      }
-    } else {
-      await wakeLockSentinel.release();
-      wakeLockSentinel = null;
+        }catch{wakeActive=false;wakeUnavailable=true;}
+      }else{wakeActive=true;wakeUnavailable=false;}
+    }else{
+      const sentinel=wakeLockSentinel;wakeLockSentinel=null;wakeActive=false;wakeUnavailable=false;
+      try{if(sentinel&&!sentinel.released)await sentinel.release();}catch{}
     }
-  } else {
-    showToast('⚠️', 'Non supporté', "Votre navigateur mobile ne supporte pas l'API Screen Wake Lock.", 'danger', 4000);
+    refreshWakeLockLabel();
+  };
+  wakeSyncQueue=wakeSyncQueue.then(apply,apply);
+  return wakeSyncQueue;
+}
+async function toggleWakeLock(){
+  wakeWanted=!wakeWanted;wakeUnavailable=false;
+  try{localStorage.setItem('grimoire_keep_screen_on',wakeWanted?'1':'0');}catch{}
+  refreshWakeLockLabel();
+  await syncWakeLock();
+  if(wakeWanted){
+    if(wakeActive)showToast('☀','Écran allumé','Il restera allumé tant que le Compagnon est visible. Pensez à la batterie.','success',3500);
+    else if(wakeUnavailable)showToast('☀','Maintien indisponible','Utilisez l’APK Android ou un navigateur en HTTPS. Le réglage est conservé.','warn',4500);
   }
 }
-document.addEventListener('visibilitychange', async () => {
-  if (wakeLockSentinel !== null && document.visibilityState === 'visible') {
-    try { wakeLockSentinel = await navigator.wakeLock.request('screen'); } catch {}
+function resumeCompanion(){
+  void syncWakeLock();
+  if(!companionVisible()||!reconnectWanted||isOfflineMode)return;
+  // visibilitychange et appStateChange peuvent arriver ensemble.
+  if(Date.now()-lastResumeAt<500)return;
+  lastResumeAt=Date.now();
+  if(playerTableConnected()){heartbeatPendingAt=0;heartbeatTick();}
+  else if(!ws||ws.readyState!==WebSocket.CONNECTING) scheduleReconnect(0);
+}
+function setupCompanionLifecycle(){
+  document.addEventListener('visibilitychange',()=>{
+    if(companionVisible())resumeCompanion();
+    else{heartbeatPendingAt=0;void syncWakeLock();}
+  });
+  window.addEventListener('online',()=>resumeCompanion());
+  const cap=window.Capacitor;
+  const app=cap?.isNativePlatform?.()?cap.Plugins?.App:null;
+  if(app){
+    app.addListener('appStateChange',event=>{
+      nativeAppVisible=Boolean(event.isActive);
+      if(nativeAppVisible)resumeCompanion();else{heartbeatPendingAt=0;void syncWakeLock();}
+    });
   }
-});
+  setInterval(heartbeatTick,12000);
+  refreshWakeLockLabel();
+}
 
 // ── Token Movement D-Pad ──────────────────────────────────────────
 function sendTokenMove(dx, dy) {
@@ -4550,6 +5167,9 @@ if (!localStorage.getItem('grimoire_server_addr') && (location.hostname === 'loc
 }
 checkApkUpdate();
 setupAndroidBackButton();
+setupCompanionLifecycle();
+setupMapGestures();refreshMobileHome();refreshMapConnection();syncPlayerNavigation(currentPlayerTab());
+window.matchMedia('(max-width: 767px), (max-height: 600px) and (hover: none) and (pointer: coarse)').addEventListener('change',e=>{if(!e.matches&&['home','plus'].includes(currentPlayerTab()))goPlayerTab('perso');});
 
 // PWA Service Worker (uniquement en mode navigateur web, inutile dans l'APK embarqué)
 if ('serviceWorker' in navigator && !isEmbeddedApk() && (location.protocol === 'https:' || location.protocol === 'http:')) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grimoire-companion-v1';
+const CACHE_NAME = 'grimoire-companion-v6';
 const ASSETS = [
   '/',
   '/manifest.webmanifest',

@@ -1,7 +1,7 @@
 {
   "name": "grimoire",
   "private": true,
-  "version": "0.8.32",
+  "version": "0.8.33",
   "type": "module",
   "scripts": {
     "vite-dev": "concurrently -n \"grimoire,map-editor\" -c \"blue,green\" \"vite\" \"npm run dev --prefix map-editor -- --port 5174 --strictPort\"",
@@ -13,6 +13,9 @@
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
     "test": "node --test \"scripts/tests/**/*.test.mjs\"",
     "test:e2e": "node scripts/e2e-smoke.mjs",
+    "test:companion": "node scripts/companion-smoke.mjs",
+    "test:map-snapshot": "node scripts/mobile-map-snapshot-smoke.mjs",
+    "test:portrait-gallery": "node scripts/portrait-gallery-smoke.mjs",
     "fetch:llama": "node scripts/fetch-llama.mjs",
     "sync:companion": "node scripts/sync-companion.mjs",
     "manifest:winget": "bash scripts/generate-winget-manifest.sh"

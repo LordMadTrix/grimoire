@@ -36,7 +36,7 @@
     addDrawPath,
     saveGmSession, loadGmSession, resetVttScene,
     addMapScene, switchMapScene, removeMapScene, renameMapScene,
-    syncCombatantsToPlayerView, addCombatLogEntry, updatePlayerHpByName,
+    syncCombatantsToPlayerView, addCombatLogEntry, syncPlayerCharacter,
   } from '$lib/stores/vtt.svelte';
   import { loadAndDisplayMap } from '$lib/services/mapResolver';
   import { listen } from '$lib/tauriEvent';
@@ -137,10 +137,10 @@
     });
   }
 
+  import { findLinkedPlayerToken, playerPortrait, playerVitals, safeMobilePortrait } from '$lib/vtt/playerTokenSync';
+
   function handlePlayerTokenDrop(playerData: any, x: number, y: number) {
-    const existingToken = vttStore.tokens.find(
-      t => (playerData.id && t.playerId === playerData.id) || (t.name.toLowerCase().trim() === (playerData.name || '').toLowerCase().trim())
-    );
+    const existingToken = findLinkedPlayerToken(vttStore.tokens, playerData);
 
     if (existingToken) {
       updateGmToken(existingToken.id, x, y);
@@ -159,7 +159,8 @@
         isEnemy: false,
         imageUrl: playerData.imageUrl || undefined,
         visible: true,
-        playerId: playerData.id,
+        playerId: playerData.id || playerData.name,
+        playerAccountName: playerData.name,
       });
       notifStore.add('🧙‍♂️', playerData.name, 'Pion ajouté sur la carte !', 'success', 3000);
     }
@@ -406,19 +407,27 @@
           notifStore.add('✏️', name, 'A envoyé un sketch', 'info', 3000);
         }));
         _unlistenApp.push(await listen('player_spawn_token', (e: any) => {
-          const { id, name, image } = e.payload;
+          const { id, name, image, character } = e.payload;
+          const identity={id,name,character:character??{portrait:image}};
+          const existing=findLinkedPlayerToken(vttStore.tokens,identity);
+          if(existing){syncPlayerCharacter(identity);notifStore.add('🗺️',name,'Pion déjà placé, fiche resynchronisée.','info',3000);return;}
+          const vital=playerVitals(identity.character);
           addGmToken({
             id: Math.random().toString(36).slice(2),
-            name: name || 'Joueur',
-            x: 500, y: 500,
-            size: 50,
-            imageUrl: image || undefined,
+            name: character?.nom || name || 'Joueur',
+            x: Math.round(vttStore.cameraCenter.x), y: Math.round(vttStore.cameraCenter.y),
+            size: vttStore.gridSize || 50,
+            color: 0x22c55e,
+            hp: vital.hp ?? 10, maxHp: vital.maxHp ?? 10,
+            imageUrl: safeMobilePortrait(playerPortrait(identity.character) || image) || undefined,
             visible: true,
-            playerId: id
+            playerId: id || name,
+            playerAccountName: name
           });
           notifStore.add('🎭', name, 'Veut placer son pion sur la carte', 'info', 5000);
         }));
         _unlistenApp.push(await listen('player_joined', (e: any) => {
+          if(e.payload?.id && e.payload?.name)syncPlayerCharacter({id:e.payload.id,name:e.payload.name});
           notifStore.add('👤', 'Joueur connecté', e.payload.name, 'success', 5000);
         }));
         _unlistenApp.push(await listen('player_left', (e: any) => {
@@ -483,13 +492,8 @@
         }));
 
         _unlistenApp.push(await listen('player_character_update', (e: any) => {
-          const { name, character } = e.payload;
-          if (character && character.hp !== undefined) {
-            const hp = Number(character.hp);
-            if (!isNaN(hp)) {
-              updatePlayerHpByName(name, hp);
-            }
-          }
+          const { id, name, character } = e.payload;
+          if (character && name) syncPlayerCharacter({id,name,character});
         }));
 
         _unlistenApp.push(await listen('map-send-to-grimoire', (e: any) => {

@@ -14,6 +14,9 @@
   import { getVaultPath, getVaultTree } from '$lib/stores/vault.svelte';
   import { vttStore, replaceGmToken, addGmToken } from '$lib/stores/vtt.svelte';
   import { parseCharacterMd } from '$lib/services/characterParser';
+  import { captureMobileMapSnapshot } from '$lib/vtt/mobileSnapshot';
+  import { liveMapStore } from '$lib/vtt/liveMap.svelte';
+  import LiveMapButton from './LiveMapButton.svelte';
 
   let visible = $state(false);
   let activeTab = $state<'party' | 'library' | 'inventory' | 'notes' | 'ai'>('party');
@@ -537,18 +540,14 @@
   }
 
   async function pushMapToPlayers() {
-    if (!vttStore.currentMap) return;
     try {
-      const canvas = document.querySelector('canvas');
-      if (canvas) {
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
-        await pushMapSnapshot(dataUrl);
-        statusMessage = "Carte poussée aux joueurs !";
-        setTimeout(() => statusMessage = "", 3000);
-      }
+      const dataUrl = captureMobileMapSnapshot();
+      await pushMapSnapshot(dataUrl);
+      statusMessage = 'Aperçu joueur envoyé !';
     } catch (err) {
-      console.error("Failed to push map", err);
-    }
+      statusMessage = err instanceof Error ? err.message : String(err);
+      console.error('Envoi de la carte joueur impossible :', err);
+    } finally { setTimeout(() => statusMessage = '', 5000); }
   }
 
   async function handleAskAi() {
@@ -615,7 +614,8 @@
         </nav>
 
         <div class="pm-header-actions">
-          <button class="btn-push-map" onclick={pushMapToPlayers} title="Pousser la carte aux mobiles">🗺️ Pousser Carte</button>
+          <LiveMapButton compact />
+          <button class="btn-push-map" disabled={liveMapStore.active || liveMapStore.busy} onclick={pushMapToPlayers} title="Pousser la carte aux mobiles">🗺️ Pousser Carte</button>
           <button class="btn-refresh" onclick={refreshData} disabled={isLoading} title="Actualiser"><span class:spinning={isLoading}>🔄</span></button>
           <button class="btn-close" onclick={() => visible = false}>✕</button>
         </div>
