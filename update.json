@@ -1,6 +1,6 @@
 {
-  "version": "0.8.31",
-  "changelog": "Version 0.8.31 : lazy-loading frontend (bundle allégé), 0 avertissement Svelte/Rust, CI automatisée et signature de mise à jour corrigée.",
-  "download_url": "https://github.com/LordMadTrix/grimoire/releases/tag/v0.8.31",
+  "version": "0.8.32",
+  "changelog": "Version 0.8.32 disponible sur GitHub Releases.",
+  "download_url": "https://github.com/LordMadTrix/grimoire/releases/tag/v0.8.32",
   "release_date": "2026-12-30"
 }
