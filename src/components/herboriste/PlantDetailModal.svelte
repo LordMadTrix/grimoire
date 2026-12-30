@@ -196,6 +196,7 @@
           </h4>
           <div class="recipes-grid">
             {#each associatedRecipes as rec (rec.id)}
+              <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
               <div
                 class="recipe-card"
                 role={onSelectRecipe ? 'button' : undefined}

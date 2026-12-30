@@ -16,7 +16,8 @@
 
   let subTab = $state<SubTab>('atelier_avance');
   let selectedCategory = $state<string>('all');
-  let activeRecipe = $state<AlchemicalRecipe>(recipes[0]);
+  let selectedRecipeId = $state<string | null>(null);
+  const activeRecipe = $derived(recipes.find(r => r.id === selectedRecipeId) ?? recipes[0]);
   let alchemistBonus = $state<number>(5);
   let brewResult = $state<{
     roll: number;
@@ -119,11 +120,13 @@
         <div class="recipe-list">
           {#each filteredRecipes as rec (rec.id)}
             {@const isSelected = activeRecipe.id === rec.id}
-            <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
             <div
-              onclick={() => { activeRecipe = rec; brewResult = null; }}
+              onclick={() => { selectedRecipeId = rec.id; brewResult = null; }}
               class="recipe-card"
               class:selected={isSelected}
+              role="button"
+              tabindex="0"
             >
               <div class="recipe-card-head">
                 <div>
@@ -166,10 +169,12 @@
               {#each activeRecipe.ingredients as ing, i (i)}
                 {@const targetPlant = plants.find(p => p.id === ing.plantId)}
                 <li class="crucible-ing">
-                  <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+                  <!-- svelte-ignore a11y_click_events_have_key_events -->
                   <span
                     class="crucible-ing-name"
                     onclick={() => targetPlant && onSelectPlant(targetPlant)}
+                    role="button"
+                    tabindex="0"
                   >
                     • {ing.quantity}x {ing.plantName} ({ing.part})
                   </span>
@@ -420,6 +425,7 @@
     margin: 0 0 8px;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }

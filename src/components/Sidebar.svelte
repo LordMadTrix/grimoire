@@ -24,7 +24,6 @@
   import { vttStore, addGmToken, setGmCurrentMap } from '$lib/stores/vtt.svelte';
   import { notifStore } from '$lib/stores/notifications.svelte';
   import { loadAndDisplayMap } from '$lib/services/mapResolver';
-  import PdfReaderModal from './PdfReaderModal.svelte';
   import CampaignBackupModal from './CampaignBackupModal.svelte';
   let { entries = [], depth = 0 }: { entries: VaultEntry[]; depth?: number } = $props();
 
@@ -672,11 +671,13 @@
   {/if}
 
   {#if activePdfModal}
-    <PdfReaderModal
-      localPath={activePdfModal.localPath}
-      fileName={activePdfModal.name}
-      onclose={() => activePdfModal = null}
-    />
+    {#await import('./PdfReaderModal.svelte') then { default: PdfReaderModal }}
+      <PdfReaderModal
+        localPath={activePdfModal.localPath}
+        fileName={activePdfModal.name}
+        onclose={() => activePdfModal = null}
+      />
+    {/await}
   {/if}
 
   {#if showBackupModal}

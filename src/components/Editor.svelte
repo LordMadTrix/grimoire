@@ -7,7 +7,6 @@
     setActiveFile, setActiveContent, getIsDirty, setIsDirty
   } from '$lib/stores/vault.svelte';
   import CodeMirrorEditor from './CodeMirrorEditor.svelte';
-  import PdfReaderModal from './PdfReaderModal.svelte';
   import {
     getSpellcheckEnabled,
     toggleSpellcheck,
@@ -1188,11 +1187,13 @@
     {/if}
 
     {#if getActiveFile()?.toLowerCase().endsWith('.pdf')}
-      <PdfReaderModal
-        localPath={`${getVaultPath()}/${getActiveFile()}`}
-        fileName={getActiveFile()?.split('/').pop() || 'Livre PDF'}
-        onclose={() => setActiveFile(null)}
-      />
+      {#await import('./PdfReaderModal.svelte') then { default: PdfReaderModal }}
+        <PdfReaderModal
+          localPath={`${getVaultPath()}/${getActiveFile()}`}
+          fileName={getActiveFile()?.split('/').pop() || 'Livre PDF'}
+          onclose={() => setActiveFile(null)}
+        />
+      {/await}
     {:else}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div

@@ -101,8 +101,7 @@
 </script>
 
 {#if visible}
-  <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-  <div class="herbo-overlay" onclick={(e) => { if (e.target === e.currentTarget) visible = false; }}>
+  <div class="herbo-overlay" onclick={(e) => { if (e.target === e.currentTarget) visible = false; }} onkeydown={(e) => e.key === 'Escape' && (visible = false)} role="dialog" aria-modal="true" tabindex="-1">
     <div class="herbo-window">
       <header class="herbo-header">
         <div class="brand" onclick={() => activeTab = 'grimoire'} role="button" tabindex="0" onkeydown={(e) => e.key === 'Enter' && (activeTab = 'grimoire')}>

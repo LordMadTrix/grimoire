@@ -147,7 +147,7 @@
 
       <div class="impact-config">
         <div class="impact-row">
-          <label class="i-lbl">Type de Traumatisme :</label>
+          <span class="i-lbl">Type de Traumatisme :</span>
           <div class="impact-chips">
             <button
               type="button"
@@ -352,6 +352,7 @@
     line-height: 1.2;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }

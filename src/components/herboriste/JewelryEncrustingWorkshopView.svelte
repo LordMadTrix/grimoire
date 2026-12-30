@@ -97,7 +97,7 @@
     <div class="config-panel">
       <!-- 1. Support Type -->
       <div class="section-box">
-        <label class="section-label">1. Choisir le Support Forgé</label>
+        <span class="section-label">1. Choisir le Support Forgé</span>
         <div class="chips-grid">
           {#each JEWELRY_BASES as b (b.id)}
             <button
@@ -115,7 +115,7 @@
 
       <!-- 2. Métal d'alliage -->
       <div class="section-box">
-        <label class="section-label">2. Choisir le Métal Noble</label>
+        <span class="section-label">2. Choisir le Métal Noble</span>
         <div class="metal-list">
           {#each JEWELRY_METALS as m (m.id)}
             <button
@@ -138,8 +138,9 @@
 
       <!-- 3. Gemme taillée à sertir -->
       <div class="section-box">
-        <label class="section-label">3. Choisir la Gemme à Sertir ({GEMS_LIST.length} disponibles)</label>
+        <label class="section-label" for="gem-select-input">3. Choisir la Gemme à Sertir ({GEMS_LIST.length} disponibles)</label>
         <select
+          id="gem-select-input"
           class="gem-select"
           bind:value={selectedGem}
         >

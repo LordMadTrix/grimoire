@@ -119,8 +119,7 @@
 </script>
 
 {#if shareData}
-  <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-  <div class="share-overlay" onclick={(e) => { if (e.target === e.currentTarget) close(); }}>
+  <div class="share-overlay" onclick={(e) => { if (e.target === e.currentTarget) close(); }} onkeydown={(e) => e.key === 'Escape' && close()} role="dialog" aria-modal="true" tabindex="-1">
     <div class="share-modal">
       <!-- Header -->
       <div class="modal-head">
@@ -170,8 +169,9 @@
         </label>
 
         <div class="notes-input-row">
-          <label class="notes-lbl">Notes ou Indice du MJ pour les Joueurs :</label>
+          <label class="notes-lbl" for="herbo-gm-notes">Notes ou Indice du MJ pour les Joueurs :</label>
           <input
+            id="herbo-gm-notes"
             type="text"
             placeholder="Ex : « Cueilli au clair de lune près de la cascade aux fées... »"
             bind:value={gmNotes}
@@ -366,6 +366,7 @@
     line-height: 1.35;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }

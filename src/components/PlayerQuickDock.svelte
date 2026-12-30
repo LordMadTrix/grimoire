@@ -1490,9 +1490,9 @@
             </div>
 
             <div class="whisper-body">
-              <label class="whisper-label">
+              <span class="whisper-label">
                 Message secret (sera lu ou affiché sur son smartphone) :
-              </label>
+              </span>
               <textarea
                 class="whisper-textarea"
                 rows="3"
@@ -2237,6 +2237,7 @@
     padding: 0;
     margin: 0;
     -moz-appearance: textfield;
+    appearance: textfield;
   }
   .compact-hp-inp::-webkit-outer-spin-button,
   .compact-hp-inp::-webkit-inner-spin-button {
@@ -2285,12 +2286,6 @@
     background: #64748b;
   }
 
-  .map-action-col {
-    flex-shrink: 0;
-    display: flex;
-    gap: 4px;
-    align-items: center;
-  }
   .map-btn {
     border: none;
     border-radius: 4px;

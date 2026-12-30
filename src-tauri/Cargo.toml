@@ -32,17 +32,11 @@ serde_yaml = "0.9"
 # Database
 rusqlite = { version = "0.32", features = ["bundled"] }
 
-# File watching
-notify = "8"
-
 # Logging
 log = "0.4"
 
 # Async
 tokio = { version = "1", features = ["full"] }
-
-# Markdown parsing
-pulldown-cmark = "0.12"
 
 # Regex for [[links]]
 regex = "1"

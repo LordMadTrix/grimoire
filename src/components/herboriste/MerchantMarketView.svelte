@@ -14,7 +14,7 @@
   let chosenTactic = $state<HagglingTactic>('expertise');
   let charBonus = $state<number>(2);
   let basePrice = $state<number>(100);
-  let currentPatience = $state<number>(selectedMerchant.patience);
+  let currentPatience = $state<number>(MERCHANTS_NPC[0].patience);
   let isRolling = $state<boolean>(false);
   let haggleResult = $state<{
     roll: number;
@@ -206,8 +206,9 @@
       <!-- Configuration: Item Price & Tactics -->
       <div class="haggle-config">
         <div class="cfg-row">
-          <label class="cfg-lbl">Prix Initial du Lot (PO) :</label>
+          <label class="cfg-lbl" for="haggle-base-price">Prix Initial du Lot (PO) :</label>
           <input
+            id="haggle-base-price"
             type="number"
             min="10"
             max="5000"
@@ -218,8 +219,9 @@
         </div>
 
         <div class="cfg-row">
-          <label class="cfg-lbl">Bonus Charisme / Bagout (PJ) :</label>
+          <label class="cfg-lbl" for="haggle-char-bonus">Bonus Charisme / Bagout (PJ) :</label>
           <input
+            id="haggle-char-bonus"
             type="number"
             min="-2"
             max="10"
@@ -229,7 +231,7 @@
         </div>
 
         <div class="tactics-selector">
-          <label class="cfg-lbl">Stratégie de Négociation :</label>
+          <span class="cfg-lbl">Stratégie de Négociation :</span>
           <div class="tactics-chips">
             <button
               type="button"

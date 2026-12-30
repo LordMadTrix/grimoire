@@ -67,8 +67,6 @@
   import { ttsReader } from '$lib/stores/ttsReader.svelte';
   import { playlistStore, stopAllAudiosGlobally } from '$lib/stores/playlist.svelte';
   import { sessionIntroStore } from '$lib/stores/sessionIntro.svelte';
-  import AddonStore from './AddonStore.svelte';
-  import TokenEditorModal from './TokenEditorModal.svelte';
   import CampaignBackupModal from './CampaignBackupModal.svelte';
   import PlaylistModal from './PlaylistModal.svelte';
   import LanceurRapide from './LanceurRapide.svelte';
@@ -647,7 +645,7 @@
       <div class="dropdown-content" class:hidden={activeMenu !== 'modules'} onclick={(e) => e.stopPropagation()} role="menu" tabindex="-1" style="min-width: 290px;">
         <div class="dropdown-title">Fenêtres Flottantes & HUDs</div>
         
-        <div class="module-toggle-row" onclick={() => sceneRunnerStore.toggle()}>
+        <button type="button" class="module-toggle-row" onclick={() => sceneRunnerStore.toggle()}>
           <div class="module-info">
             <span class="module-icon">🎬</span>
             <span class="module-name">Dérouleur de Scènes</span>
@@ -655,9 +653,9 @@
           <span class="module-switch" class:active={sceneRunnerStore.isOpen}>
             {sceneRunnerStore.isOpen ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={() => vttStore.showPlayerQuickDock = !vttStore.showPlayerQuickDock}>
+        <button type="button" class="module-toggle-row" onclick={() => vttStore.showPlayerQuickDock = !vttStore.showPlayerQuickDock}>
           <div class="module-info">
             <span class="module-icon">👥</span>
             <span class="module-name">Volet Joueurs Express</span>
@@ -665,9 +663,9 @@
           <span class="module-switch" class:active={vttStore.showPlayerQuickDock}>
             {vttStore.showPlayerQuickDock ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={() => onTogglePlayerMobileManager?.()}>
+        <button type="button" class="module-toggle-row" onclick={() => onTogglePlayerMobileManager?.()}>
           <div class="module-info">
             <span class="module-icon">📱</span>
             <span class="module-name">Hub Joueurs Mobiles & QR</span>
@@ -675,9 +673,9 @@
           <span class="module-switch" class:active={mobileServerStore.isRunning}>
             {mobileServerStore.isRunning ? 'EN LIGNE' : 'OUVRIR'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={() => { if (vttStore.combatActive) stopCombat(); else startCombat(); }}>
+        <button type="button" class="module-toggle-row" onclick={() => { if (vttStore.combatActive) stopCombat(); else startCombat(); }}>
           <div class="module-info">
             <span class="module-icon">⚔️</span>
             <span class="module-name">Suivi de Combat (Initiative)</span>
@@ -685,9 +683,9 @@
           <span class="module-switch" class:active={vttStore.combatActive}>
             {vttStore.combatActive ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={() => vttStore.showGmNotes = !vttStore.showGmNotes}>
+        <button type="button" class="module-toggle-row" onclick={() => vttStore.showGmNotes = !vttStore.showGmNotes}>
           <div class="module-info">
             <span class="module-icon">📝</span>
             <span class="module-name">Tiroir Notes MJ</span>
@@ -695,9 +693,9 @@
           <span class="module-switch" class:active={vttStore.showGmNotes}>
             {vttStore.showGmNotes ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={() => vttStore.showMacroBar = !vttStore.showMacroBar}>
+        <button type="button" class="module-toggle-row" onclick={() => vttStore.showMacroBar = !vttStore.showMacroBar}>
           <div class="module-info">
             <span class="module-icon">🎲</span>
             <span class="module-name">Barre de Macros Dés (Bas)</span>
@@ -705,9 +703,9 @@
           <span class="module-switch" class:active={vttStore.showMacroBar}>
             {vttStore.showMacroBar ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={toggleMinimap}>
+        <button type="button" class="module-toggle-row" onclick={toggleMinimap}>
           <div class="module-info">
             <span class="module-icon">🗺️</span>
             <span class="module-name">Mini-carte VTT (Minimap)</span>
@@ -715,12 +713,12 @@
           <span class="module-switch" class:active={vttStore.showMinimap}>
             {vttStore.showMinimap ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
         <div class="dropdown-divider"></div>
         <div class="dropdown-title">Pions & Tokens</div>
 
-        <div class="module-toggle-row" onclick={toggleTokenNames}>
+        <button type="button" class="module-toggle-row" onclick={toggleTokenNames}>
           <div class="module-info">
             <span class="module-icon">🏷️</span>
             <span class="module-name">Noms sous les Pions</span>
@@ -728,9 +726,9 @@
           <span class="module-switch" class:active={vttStore.showTokenNames}>
             {vttStore.showTokenNames ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={toggleTokenHpBars}>
+        <button type="button" class="module-toggle-row" onclick={toggleTokenHpBars}>
           <div class="module-info">
             <span class="module-icon">💚</span>
             <span class="module-name">Barres de Vie (PV)</span>
@@ -738,9 +736,9 @@
           <span class="module-switch" class:active={vttStore.showTokenHpBars}>
             {vttStore.showTokenHpBars ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={toggleSnapToGrid}>
+        <button type="button" class="module-toggle-row" onclick={toggleSnapToGrid}>
           <div class="module-info">
             <span class="module-icon">🧲</span>
             <span class="module-name">Aimantation Grille (Snap)</span>
@@ -748,9 +746,9 @@
           <span class="module-switch" class:active={vttStore.snapToGrid}>
             {vttStore.snapToGrid ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={toggleTokenAnimations}>
+        <button type="button" class="module-toggle-row" onclick={toggleTokenAnimations}>
           <div class="module-info">
             <span class="module-icon">🏃</span>
             <span class="module-name">Animations Fluides (Lerp)</span>
@@ -758,12 +756,12 @@
           <span class="module-switch" class:active={vttStore.tokenAnimations}>
             {vttStore.tokenAnimations ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
         <div class="dropdown-divider"></div>
         <div class="dropdown-title">Moteur de Carte & Ambiance</div>
 
-        <div class="module-toggle-row" onclick={toggleGrid}>
+        <button type="button" class="module-toggle-row" onclick={toggleGrid}>
           <div class="module-info">
             <span class="module-icon">#️⃣</span>
             <span class="module-name">Grille Magnétique</span>
@@ -771,9 +769,9 @@
           <span class="module-switch" class:active={vttStore.showGrid}>
             {vttStore.showGrid ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={toggleFow}>
+        <button type="button" class="module-toggle-row" onclick={toggleFow}>
           <div class="module-info">
             <span class="module-icon">🌫️</span>
             <span class="module-name">Brouillard de Guerre (FoW)</span>
@@ -781,9 +779,9 @@
           <span class="module-switch" class:active={vttStore.fowEnabled}>
             {vttStore.fowEnabled ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={() => vttStore.wallsEnabled = !vttStore.wallsEnabled}>
+        <button type="button" class="module-toggle-row" onclick={() => vttStore.wallsEnabled = !vttStore.wallsEnabled}>
           <div class="module-info">
             <span class="module-icon">🧱</span>
             <span class="module-name">Murs & Vision Dynamique</span>
@@ -791,9 +789,9 @@
           <span class="module-switch" class:active={vttStore.wallsEnabled}>
             {vttStore.wallsEnabled ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={togglePins}>
+        <button type="button" class="module-toggle-row" onclick={togglePins}>
           <div class="module-info">
             <span class="module-icon">📍</span>
             <span class="module-name">Épingles de Carte & Secrets</span>
@@ -801,9 +799,9 @@
           <span class="module-switch" class:active={vttStore.showPins}>
             {vttStore.showPins ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={toggleVignette}>
+        <button type="button" class="module-toggle-row" onclick={toggleVignette}>
           <div class="module-info">
             <span class="module-icon">🎬</span>
             <span class="module-name">Vignette & Ombres Cinéma</span>
@@ -811,9 +809,9 @@
           <span class="module-switch" class:active={vttStore.showVignette}>
             {vttStore.showVignette ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={() => { vttStore.weather = vttStore.weather === 'none' ? 'rain' : 'none'; }}>
+        <button type="button" class="module-toggle-row" onclick={() => { vttStore.weather = vttStore.weather === 'none' ? 'rain' : 'none'; }}>
           <div class="module-info">
             <span class="module-icon">🌦️</span>
             <span class="module-name">Météo & Particules</span>
@@ -821,9 +819,9 @@
           <span class="module-switch" class:active={vttStore.weather !== 'none'}>
             {vttStore.weather !== 'none' ? vttStore.weather.toUpperCase() : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={toggleShowFps}>
+        <button type="button" class="module-toggle-row" onclick={toggleShowFps}>
           <div class="module-info">
             <span class="module-icon">⚡</span>
             <span class="module-name">Compteur FPS (Télémétrie)</span>
@@ -831,9 +829,9 @@
           <span class="module-switch" class:active={vttStore.showFps}>
             {vttStore.showFps ? 'ACTIF' : 'OFF'}
           </span>
-        </div>
+        </button>
 
-        <div class="module-toggle-row" onclick={toggleBlackout}>
+        <button type="button" class="module-toggle-row" onclick={toggleBlackout}>
           <div class="module-info">
             <span class="module-icon">🕶️</span>
             <span class="module-name">Écran Noir Joueurs</span>
@@ -841,7 +839,7 @@
           <span class="module-switch" class:active={vttStore.isBlackout}>
             {vttStore.isBlackout ? 'BLACKOUT' : 'NORMAL'}
           </span>
-        </div>
+        </button>
 
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" onclick={() => { onOpenMonitorPicker?.(); activeMenu = null; }}>
@@ -1684,9 +1682,15 @@
   </div>
 {/if}
 {#if showAddonStore}
-  <AddonStore onclose={() => showAddonStore = false} />
+  {#await import('./AddonStore.svelte') then { default: AddonStore }}
+    <AddonStore onclose={() => showAddonStore = false} />
+  {/await}
 {/if}
-<TokenEditorModal isOpen={showTokenEditor} onclose={() => showTokenEditor = false} />
+{#if showTokenEditor}
+  {#await import('./TokenEditorModal.svelte') then { default: TokenEditorModal }}
+    <TokenEditorModal isOpen={true} onclose={() => showTokenEditor = false} />
+  {/await}
+{/if}
 <PlaylistModal isOpen={showPlaylistModal} onclose={() => showPlaylistModal = false} onOpenCelestial={() => showAddonStore = true} />
 
 <style>
@@ -1853,8 +1857,13 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    width: calc(100% - 8px);
     padding: 6px 10px;
     margin: 2px 4px;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
     border-radius: 6px;
     cursor: pointer;
     pointer-events: auto;

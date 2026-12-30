@@ -425,6 +425,7 @@
             {/if}
 
             <!-- Zone Intérieure Clippée (Glissable à la souris) -->
+            <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
             <div 
               bind:this={clipInnerRef}
               class="token-art-clipper"
@@ -519,7 +520,7 @@
 
         <!-- Position rapide du nom -->
         <div class="ctrl-group">
-          <label class="ctrl-label">Position Rapide du Nom</label>
+          <span class="ctrl-label">Position Rapide du Nom</span>
           <div class="grid-presets-4">
             <button 
               class="btn-sub-preset {design.namePreset === 'bottom' ? 'selected' : ''}"
@@ -551,7 +552,7 @@
         <!-- Forme & Métal de la Frise -->
         <div class="ctrl-row-2">
           <div class="ctrl-group">
-            <label class="ctrl-label">Forme (Frise)</label>
+            <span class="ctrl-label">Forme (Frise)</span>
             <div class="shape-buttons">
               <button 
                 class="btn-shape {design.shape === 'hex' ? 'selected' : ''}"

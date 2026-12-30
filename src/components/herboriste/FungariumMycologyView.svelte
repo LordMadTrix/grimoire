@@ -180,8 +180,8 @@
         <h4 class="cult-title">🌱 Chambre de Culture sur Substrat</h4>
         <div class="cult-body">
           <div class="cult-row">
-            <label class="c-lbl">Substrat de Culture :</label>
-            <select bind:value={chamberSubstrate} class="cult-select">
+            <label class="c-lbl" for="fungarium-substrate">Substrat de Culture :</label>
+            <select id="fungarium-substrate" bind:value={chamberSubstrate} class="cult-select">
               <option value="bois_pourri">🪵 Bois Pourri de Chêne Ancien</option>
               <option value="fumier_chauve_souris">🦇 Guano / Fumier de Chauve-Souris des Cavernes</option>
               <option value="roche_humide">🪨 Éboulis de Roche Calcaire Humide</option>
@@ -190,8 +190,9 @@
           </div>
 
           <div class="cult-row">
-            <label class="c-lbl">Taux d'Humidité ({chamberHumidity}%) :</label>
+            <label class="c-lbl" for="fungarium-humidity">Taux d'Humidité ({chamberHumidity}%) :</label>
             <input
+              id="fungarium-humidity"
               type="range"
               min="40"
               max="100"

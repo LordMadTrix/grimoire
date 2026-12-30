@@ -18,8 +18,11 @@
   } = $props();
 
   // Props optionnelles conservées pour compatibilité API
+  // svelte-ignore state_referenced_locally
   void creatures;
+  // svelte-ignore state_referenced_locally
   void onSelectMineral;
+  // svelte-ignore state_referenced_locally
   void onNavigateToMinerals;
 
   // Navigation sub-tab

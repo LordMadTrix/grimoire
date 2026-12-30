@@ -1342,6 +1342,7 @@
     class="token-floating-bar"
     style="left: {tokenBarX}px; top: {tokenBarY}px;"
     onclick={(e) => e.stopPropagation()}
+    onkeydown={(e) => e.stopPropagation()}
     role="toolbar"
     tabindex="0"
     aria-label="Actions du pion"
@@ -1552,16 +1553,6 @@
     display: block;
     width: 180px;
     height: 120px;
-  }
-
-  .minimap-collapsed {
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    background: rgba(10,12,16,0.85);
   }
 
   .vtt-fps-badge {

@@ -3,8 +3,6 @@
   import Editor from './components/Editor.svelte';
   import SearchPalette from './components/SearchPalette.svelte';
   import VTTToolbar from './components/VTTToolbar.svelte';
-  import SettingsModal from './components/SettingsModal.svelte';
-  import FeedbackModal from './components/FeedbackModal.svelte';
   import MapCanvas from './components/MapCanvas.svelte';
   import InitiativeTracker from './components/InitiativeTracker.svelte';
   import PilotAutoCard from './components/PilotAutoCard.svelte';
@@ -13,24 +11,15 @@
   import AudioPlayer from './components/AudioPlayer.svelte';
   import SessionIntroPlayer from './components/SessionIntroPlayer.svelte';
   import { sessionIntroStore } from '$lib/stores/sessionIntro.svelte';
-  import GraphView from './components/GraphView.svelte';
   import RollTables from './components/RollTables.svelte';
-  import Timeline from './components/Timeline.svelte';
   import SessionDashboard from './components/SessionDashboard.svelte';
-  import Calendar from './components/Calendar.svelte';
   import PlayerHub from './components/PlayerHub.svelte';
   import PlayerManager from './components/PlayerManager.svelte';
   import PlayerMobileManager from './components/PlayerMobileManager.svelte';
   import PlayerQuickDock from './components/PlayerQuickDock.svelte';
-  import GmNotesDrawer from './components/vtt/GmNotesDrawer.svelte';
   import MacroBar from './components/MacroBar.svelte';
   import UpdateModal from './components/UpdateModal.svelte';
   import WhatsNewModal from './components/WhatsNewModal.svelte';
-  import OllamaOnboardingModal from './components/OllamaOnboardingModal.svelte';
-  import AddonStore from './components/AddonStore.svelte';
-  import TokenEditorModal from './components/TokenEditorModal.svelte';
-  import MonitorPickerModal from './components/MonitorPickerModal.svelte';
-  import NarrationStudioModal from './components/NarrationStudioModal.svelte';
   import { narrationStudioStore } from '$lib/stores/narrationStudio.svelte';
   import SceneRunnerBar from './components/SceneRunnerBar.svelte';
   import NotificationToast from './components/NotificationToast.svelte';
@@ -874,33 +863,43 @@
 <PlayerMobileManager bind:this={playerMobileManagerRef} />
 
 {#if showMonitorPicker}
-  <MonitorPickerModal 
-    onclose={() => showMonitorPicker = false}
-    onLaunched={(msg) => {
-      statusMessage = msg;
-      setTimeout(() => syncStateToPlayerView(), 1200);
-      setTimeout(() => { statusMessage = ''; }, 3500);
-    }}
-  />
+  {#await import('./components/MonitorPickerModal.svelte') then { default: MonitorPickerModal }}
+    <MonitorPickerModal 
+      onclose={() => showMonitorPicker = false}
+      onLaunched={(msg) => {
+        statusMessage = msg;
+        setTimeout(() => syncStateToPlayerView(), 1200);
+        setTimeout(() => { statusMessage = ''; }, 3500);
+      }}
+    />
+  {/await}
 {/if}
 
 {#if showSettings}
-  <SettingsModal 
-    onClose={() => showSettings = false} 
-    onTriggerOnboarding={() => { showSettings = false; showOllamaOnboarding = true; }}
-  />
+  {#await import('./components/SettingsModal.svelte') then { default: SettingsModal }}
+    <SettingsModal 
+      onClose={() => showSettings = false} 
+      onTriggerOnboarding={() => { showSettings = false; showOllamaOnboarding = true; }}
+    />
+  {/await}
 {/if}
 
 {#if showOllamaOnboarding}
-  <OllamaOnboardingModal onClose={() => { showOllamaOnboarding = false; localStorage.setItem('grimoire_ollama_onboard_dismissed', 'true'); }} />
+  {#await import('./components/OllamaOnboardingModal.svelte') then { default: OllamaOnboardingModal }}
+    <OllamaOnboardingModal onClose={() => { showOllamaOnboarding = false; localStorage.setItem('grimoire_ollama_onboard_dismissed', 'true'); }} />
+  {/await}
 {/if}
 
 {#if showAddonStore}
-  <AddonStore onclose={() => showAddonStore = false} />
+  {#await import('./components/AddonStore.svelte') then { default: AddonStore }}
+    <AddonStore onclose={() => showAddonStore = false} />
+  {/await}
 {/if}
 
 {#if showFeedback}
-  <FeedbackModal onClose={() => showFeedback = false} />
+  {#await import('./components/FeedbackModal.svelte') then { default: FeedbackModal }}
+    <FeedbackModal onClose={() => showFeedback = false} />
+  {/await}
 {/if}
 
 <div class="app-layout" class:zen-mode={isZenMode}>
@@ -1099,7 +1098,9 @@
           <PlayerQuickDock bind:visible={vttStore.showPlayerQuickDock} />
           <PilotAutoSuivi />
           {#if vttStore.showGmNotes}
-            <GmNotesDrawer />
+            {#await import('./components/vtt/GmNotesDrawer.svelte') then { default: GmNotesDrawer }}
+              <GmNotesDrawer />
+            {/await}
           {/if}
           <MapCanvas
             mapUrl={vttStore.currentMap}
@@ -1165,11 +1166,17 @@
     {#if viewMode === 'editor'}
       <Editor />
     {:else if viewMode === 'graph'}
-      <GraphView />
+      {#await import('./components/GraphView.svelte') then { default: GraphView }}
+        <GraphView />
+      {/await}
     {:else if viewMode === 'timeline'}
-      <Timeline />
+      {#await import('./components/Timeline.svelte') then { default: Timeline }}
+        <Timeline />
+      {/await}
     {:else if viewMode === 'calendar'}
-      <Calendar />
+      {#await import('./components/Calendar.svelte') then { default: Calendar }}
+        <Calendar />
+      {/await}
     {/if}
   </main>
 </div>
@@ -1183,9 +1190,15 @@
 <UpdateModal bind:this={updateModalRef} />
 <WhatsNewModal />
 <NotificationToast />
-<TokenEditorModal isOpen={showTokenEditor || vttStore.showTokenEditorModal} onclose={() => { showTokenEditor = false; vttStore.showTokenEditorModal = false; }} />
+{#if showTokenEditor || vttStore.showTokenEditorModal}
+  {#await import('./components/TokenEditorModal.svelte') then { default: TokenEditorModal }}
+    <TokenEditorModal isOpen={true} onclose={() => { showTokenEditor = false; vttStore.showTokenEditorModal = false; }} />
+  {/await}
+{/if}
 {#if narrationStudioStore.isOpen}
-  <NarrationStudioModal />
+  {#await import('./components/NarrationStudioModal.svelte') then { default: NarrationStudioModal }}
+    <NarrationStudioModal />
+  {/await}
 {/if}
 
 <style>

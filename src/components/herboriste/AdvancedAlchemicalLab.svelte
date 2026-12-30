@@ -322,6 +322,7 @@
   }
 
   // Expose plant detail callback for ingredient chips
+  // svelte-ignore state_referenced_locally
   void onSelectPlant;
 </script>
 
@@ -364,10 +365,10 @@
       <!-- 2. Plant Selection (Max 3) -->
       <div class="panel">
         <div class="panel-head">
-          <label class="panel-label">
+          <span class="panel-label">
             <span class="count-badge plants">{selectedPlantIds.length}/3</span>
             2. Plantes & Herbes Sauvages (1 à 3)
-          </label>
+          </span>
           <div class="search-wrap">
             <span class="search-icon">🔍</span>
             <input
@@ -404,10 +405,10 @@
       <!-- 3. Mineral Selection (Max 2) -->
       <div class="panel">
         <div class="panel-head">
-          <label class="panel-label">
+          <span class="panel-label">
             <span class="count-badge minerals">{selectedMineralIds.length}/2</span>
             3. Minéraux Telluriques & Catalyseurs (1 à 2)
-          </label>
+          </span>
           <div class="search-wrap">
             <span class="search-icon">🔍</span>
             <input

@@ -120,7 +120,7 @@
 <!-- Modal d'édition de scène -->
 {#if showModal}
   <div class="sr-modal-backdrop" onclick={() => showModal = false} role="presentation">
-    <div class="sr-modal" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+    <div class="sr-modal" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === 'Escape') showModal = false; }} role="dialog" aria-modal="true" tabindex="-1">
       <div class="sr-modal-header">
         <h3>{isEditing ? 'Modifier la Scène' : 'Nouvelle Scène de Séance'}</h3>
         <button type="button" class="sr-modal-x" onclick={() => showModal = false}>✕</button>

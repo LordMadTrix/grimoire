@@ -7,7 +7,6 @@
   import { getVaultPath, setVaultTree } from '$lib/stores/vault.svelte';
   import { addMapScene, replaceActiveScene, updateGmAudio, updateGmAudio2 } from '$lib/stores/vtt.svelte';
   import { getCelestialCatalog, checkForCatalogUpdates, subscribeToCelestialUpdates, ensureCelestialFolders, type DriveFile, type TreeNode } from '$lib/stores/celestialCache';
-  import PdfReaderModal from './PdfReaderModal.svelte';
 
   const { onclose } = $props<{ onclose: () => void }>();
 
@@ -1664,6 +1663,7 @@
             preload="metadata"
             onmousedown={(e) => e.stopPropagation()}
           >
+            <track kind="captions" />
             Votre navigateur ne prend pas en charge la lecture vidéo.
           </video>
         {:else}
@@ -1722,13 +1722,15 @@
 {/if}
 
 {#if activePdfModal}
-  <PdfReaderModal
-    fileId={activePdfModal.id}
-    fileUrl={activePdfModal.url}
-    fileName={activePdfModal.name}
-    localPath={activePdfModal.localPath}
-    onclose={() => activePdfModal = null}
-  />
+  {#await import('./PdfReaderModal.svelte') then { default: PdfReaderModal }}
+    <PdfReaderModal
+      fileId={activePdfModal.id}
+      fileUrl={activePdfModal.url}
+      fileName={activePdfModal.name}
+      localPath={activePdfModal.localPath}
+      onclose={() => activePdfModal = null}
+    />
+  {/await}
 {/if}
 
 <style>

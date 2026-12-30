@@ -344,7 +344,7 @@ Voleur : « Doucement l'ami, je ne faisais que chercher mon briquet. »
   }
 </script>
 
-<div class="ns-overlay" onclick={(e) => { if (e.target === e.currentTarget) narrationStudioStore.close(); }} role="dialog" aria-modal="true">
+<div class="ns-overlay" onclick={(e) => { if (e.target === e.currentTarget) narrationStudioStore.close(); }} onkeydown={(e) => { if (e.key === 'Escape') narrationStudioStore.close(); }} role="dialog" aria-modal="true" tabindex="-1">
   <div class="ns-card">
     <!-- En-tête -->
     <div class="ns-header">
@@ -504,7 +504,7 @@ Voleur : « Doucement l'ami, je ne faisais que chercher mon briquet. »
                   </div>
 
                   <div class="ns-seg-voice-select-wrap">
-                    <label class="ns-voice-label">Voix IA :</label>
+                    <span class="ns-voice-label">Voix IA :</span>
                     <select
                       class="ns-voice-select"
                       value={seg.voiceId}
@@ -1952,6 +1952,7 @@ Voleur : « Doucement l'ami, je ne faisais que chercher mon briquet. »
     color: #64748b;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     margin-top: 2px;

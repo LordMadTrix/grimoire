@@ -310,9 +310,8 @@
 
   <!-- Seed Picker Modal -->
   {#if isPlantingModalOpen}
-    <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-    <div class="modal-backdrop" onclick={() => (isPlantingModalOpen = false)}>
-      <div class="modal-box" onclick={(e) => e.stopPropagation()}>
+    <div class="modal-backdrop" onclick={() => (isPlantingModalOpen = false)} role="presentation">
+      <div class="modal-box" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && (isPlantingModalOpen = false)} role="dialog" aria-modal="true" tabindex="-1">
         <div class="modal-head">
           <h4>🌱 Choisir une Graine à Semer (Bac #{selectedPlot.id})</h4>
           <button type="button" class="modal-close" onclick={() => (isPlantingModalOpen = false)}>✕</button>
