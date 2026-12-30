@@ -61,3 +61,17 @@ pub async fn check_for_updates() -> Result<Option<UpdateManifest>, String> {
 pub fn get_current_version() -> String {
     CURRENT_VERSION.to_string()
 }
+
+#[tauri::command]
+pub async fn install_native_update(app: tauri::AppHandle) -> Result<bool, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    let Some(update) = updater.check().await.map_err(|e| e.to_string())? else {
+        return Ok(false);
+    };
+    update
+        .download_and_install(|_chunk, _total| {}, || {})
+        .await
+        .map_err(|e| e.to_string())?;
+    app.restart();
+}

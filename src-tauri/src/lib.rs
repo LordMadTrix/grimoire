@@ -102,6 +102,7 @@ pub fn run() {
             // Updater
             commands::update::check_for_updates,
             commands::update::get_current_version,
+            commands::update::install_native_update,
             // Addon store & Drive
             commands::addons::addon_fetch_catalog,
             commands::addons::addon_list_installed,

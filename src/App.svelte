@@ -1,9 +1,7 @@
 <script lang="ts">
   import Sidebar from './components/Sidebar.svelte';
-  import Editor from './components/Editor.svelte';
   import SearchPalette from './components/SearchPalette.svelte';
   import VTTToolbar from './components/VTTToolbar.svelte';
-  import MapCanvas from './components/MapCanvas.svelte';
   import InitiativeTracker from './components/InitiativeTracker.svelte';
   import PilotAutoCard from './components/PilotAutoCard.svelte';
   import { ecouterEntreSeances } from '$lib/stores/entreSeances.svelte';
@@ -1102,43 +1100,45 @@
               <GmNotesDrawer />
             {/await}
           {/if}
-          <MapCanvas
-            mapUrl={vttStore.currentMap}
-            gridEnabled={vttStore.showGrid}
-            gridSize={vttStore.gridSize}
-            isGM={true}
-            fowShapes={vttStore.fowShapes}
-            tokens={vttStore.tokens}
-            vaultPath={getVaultPath()}
-            vttMode={vttStore.mode}
-            fitRequest={vttStore.fitRequest}
-            onFowUpdate={addGmFowShape}
-            pins={vttStore.pins}
-            activeTokenId={vttStore.combatActive && vttStore.combatants[vttStore.currentTurn]?.tokenId
-              ? vttStore.combatants[vttStore.currentTurn].tokenId
-              : null}
-            spells={vttStore.spells}
-            weather={vttStore.weather}
-            externalRoll={mapRoll}
-            drawPaths={vttStore.drawPaths}
-            drawColor={vttStore.drawColor}
-            drawWidth={vttStore.drawWidth}
-            onDrawPath={addDrawPath}
-            onTokenMove={updateGmToken}
-            onTokenUpdate={replaceGmToken}
-            onTokenDelete={removeGmToken}
-            onTokenDrop={handleTokenDrop}
-            onPlayerTokenDrop={handlePlayerTokenDrop}
-            onPinPlace={handlePinPlace}
-            onPinDelete={removeGmPin}
-            onPinReveal={revealGmPin}
-            fowEnabled={vttStore.fowEnabled}
-            onSpellPlace={handleSpellPlace}
-            onSpellDelete={removeSpell}
-            walls={vttStore.walls}
-            audioZones={vttStore.audioZones}
-            terrainZones={vttStore.terrainZones}
-          />
+          {#await import('./components/MapCanvas.svelte') then { default: MapCanvas }}
+            <MapCanvas
+              mapUrl={vttStore.currentMap}
+              gridEnabled={vttStore.showGrid}
+              gridSize={vttStore.gridSize}
+              isGM={true}
+              fowShapes={vttStore.fowShapes}
+              tokens={vttStore.tokens}
+              vaultPath={getVaultPath()}
+              vttMode={vttStore.mode}
+              fitRequest={vttStore.fitRequest}
+              onFowUpdate={addGmFowShape}
+              pins={vttStore.pins}
+              activeTokenId={vttStore.combatActive && vttStore.combatants[vttStore.currentTurn]?.tokenId
+                ? vttStore.combatants[vttStore.currentTurn].tokenId
+                : null}
+              spells={vttStore.spells}
+              weather={vttStore.weather}
+              externalRoll={mapRoll}
+              drawPaths={vttStore.drawPaths}
+              drawColor={vttStore.drawColor}
+              drawWidth={vttStore.drawWidth}
+              onDrawPath={addDrawPath}
+              onTokenMove={updateGmToken}
+              onTokenUpdate={replaceGmToken}
+              onTokenDelete={removeGmToken}
+              onTokenDrop={handleTokenDrop}
+              onPlayerTokenDrop={handlePlayerTokenDrop}
+              onPinPlace={handlePinPlace}
+              onPinDelete={removeGmPin}
+              onPinReveal={revealGmPin}
+              fowEnabled={vttStore.fowEnabled}
+              onSpellPlace={handleSpellPlace}
+              onSpellDelete={removeSpell}
+              walls={vttStore.walls}
+              audioZones={vttStore.audioZones}
+              terrainZones={vttStore.terrainZones}
+            />
+          {/await}
           {#if vttStore.showMacroBar}
             <div class="macro-bar-container">
               <MacroBar onRollRequest={handleMapRoll} />
@@ -1164,7 +1164,9 @@
 
     <!-- Autres vues Markdown / Graphe / Timeline / Calendrier -->
     {#if viewMode === 'editor'}
-      <Editor />
+      {#await import('./components/Editor.svelte') then { default: Editor }}
+        <Editor />
+      {/await}
     {:else if viewMode === 'graph'}
       {#await import('./components/GraphView.svelte') then { default: GraphView }}
         <GraphView />

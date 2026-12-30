@@ -33,7 +33,6 @@
   import CriticalWounds from './CriticalWounds.svelte';
   import ChaosMutations from './ChaosMutations.svelte';
   import MerchantGenerator from './MerchantGenerator.svelte';
-  import HerboristeModal from './herboriste/HerboristeModal.svelte';
   import { narrationStudioStore } from '$lib/stores/narrationStudio.svelte';
   import RumorManager from './RumorManager.svelte';
   import { timeStore, advanceTime, formatImperialDate } from '$lib/stores/timeStore';
@@ -188,6 +187,14 @@
   let chaosMuts: any = $state();
   let merchantGen: any = $state();
   let herboriste: any = $state();
+  let herboristeLoaded = $state(false);
+  function toggleHerboriste() {
+    if (!herboristeLoaded) {
+      herboristeLoaded = true;
+    } else {
+      herboriste?.toggle();
+    }
+  }
   let rumorMan: any = $state();
 
   // Countdown
@@ -349,7 +356,7 @@
     { id: 'carnet', icone: '📔', nom: 'Carnet de séance', categorie: '📋 Séance', focusable: true, ouvert: showCarnet, ouvrir: () => showCarnet = true },
     { id: 'groupes', icone: '✂️', nom: 'Séparer le groupe', categorie: '📋 Séance', focusable: true, ouvert: showGroupes, ouvrir: () => showGroupes = true },
     { id: 'ia', icone: '🤖', nom: 'Assistant IA', categorie: '🧰 Divers', focusable: true, ouvert: showNarrativeAssistant, ouvrir: () => showNarrativeAssistant = true },
-    { id: 'herboriste', icone: '🌿', nom: "Guide de l'Herboriste", categorie: '🧰 Divers', focusable: false, ouvrir: () => herboriste?.toggle() },
+    { id: 'herboriste', icone: '🌿', nom: "Guide de l'Herboriste", categorie: '🧰 Divers', focusable: false, ouvrir: toggleHerboriste },
   ]);
 
   /** Ouvre exactement les outils du focus (ferme les autres outils "focusables"). */
@@ -1199,7 +1206,7 @@
         <button class="dropdown-item" onclick={() => { charCreator?.toggle(); activeMenu = null; }}>⚔️ Créateur de personnage</button>
         <button class="dropdown-item" onclick={() => { soundBoard?.toggle(); activeMenu = null; }}>🎹 SoundBoard</button>
         <button class="dropdown-item" onclick={() => { monsterLib?.toggle(); activeMenu = null; }}>🐉 Monstres</button>
-        <button class="dropdown-item" onclick={() => { herboriste?.toggle(); activeMenu = null; }}>🌿 Guide de l'Herboriste</button>
+        <button class="dropdown-item" onclick={() => { toggleHerboriste(); activeMenu = null; }}>🌿 Guide de l'Herboriste</button>
         <button class="dropdown-item" onclick={() => { advLib?.toggle(); activeMenu = null; }}>🗺️ Aventures</button>
         <button class="dropdown-item" onclick={() => { sessionExport?.toggle(); activeMenu = null; }}>💾 Export Session</button>
         <button class="dropdown-item" onclick={() => { showClotureSeance = true; activeMenu = null; }} title="L'IA écrit la chronique de la séance, rangée dans le coffre et envoyée aux joueurs">📜 Clore la séance…</button>
@@ -1340,7 +1347,11 @@
   <CriticalWounds bind:this={critWounds} />
   <ChaosMutations bind:this={chaosMuts} />
   <MerchantGenerator bind:this={merchantGen} />
-  <HerboristeModal bind:this={herboriste} />
+  {#if herboristeLoaded}
+    {#await import('./herboriste/HerboristeModal.svelte') then { default: HerboristeModal }}
+      <HerboristeModal bind:this={herboriste} initialOpen={true} />
+    {/await}
+  {/if}
   <RumorManager bind:this={rumorMan} />
 </div>
 

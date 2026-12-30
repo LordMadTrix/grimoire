@@ -520,6 +520,11 @@ export async function getCurrentVersion(): Promise<string> {
   return invoke<string>('get_current_version');
 }
 
+export async function installNativeUpdate(): Promise<boolean> {
+  if (!isTauri()) return false;
+  return invoke<boolean>('install_native_update');
+}
+
 export async function openUrl(url: string): Promise<void> {
   if (!isTauri()) {
     window.open(url, '_blank');

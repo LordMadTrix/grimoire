@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { herboristeStore } from '$lib/herboriste/store.svelte';
   import { ALCHEMY_RECIPES } from '$lib/herboriste/data/herbalistData';
   import type { Plant, Creature } from '$lib/herboriste/types/herb';
@@ -53,7 +54,8 @@
     | 'passerelle'
     | 'pdf_export';
 
-  let visible = $state(false);
+  let { initialOpen = false }: { initialOpen?: boolean } = $props();
+  let visible = $state(untrack(() => initialOpen));
   let activeTab = $state<ActiveTab>('grimoire');
 
   export function toggle() { visible = !visible; }

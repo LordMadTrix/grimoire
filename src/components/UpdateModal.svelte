@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { checkForUpdates, getCurrentVersion } from '$lib/api';
+  import { checkForUpdates, getCurrentVersion, installNativeUpdate, openUrl } from '$lib/api';
   import type { UpdateManifest } from '$lib/api';
-  import { openUrl } from '$lib/api';
 
   // Props
   let { onDismiss }: { onDismiss?: () => void } = $props();
@@ -12,6 +11,7 @@
   let error = $state('');
   let dismissed = $state(false);
   let upToDate = $state(false);
+  let installing = $state(false);
 
   export async function runCheck(isManual: boolean = true) {
     checking = true;
@@ -43,6 +43,23 @@
       openUrl(update.download_url);
     }
   }
+
+  async function installNow() {
+    if (installing) return;
+    installing = true;
+    error = '';
+    try {
+      const ok = await installNativeUpdate();
+      if (!ok) {
+        download();
+      }
+    } catch {
+      // Repli vers le téléchargement manuel si l'updater natif échoue (ex: mode dev)
+      download();
+    } finally {
+      installing = false;
+    }
+  }
 </script>
 
 {#if !dismissed && update && !checking}
@@ -58,8 +75,8 @@
       {/if}
     </div>
     <div class="update-actions">
-      <button class="update-btn-dl" onclick={download}>
-        ⬇ Télécharger
+      <button class="update-btn-dl" onclick={installNow} disabled={installing}>
+        {installing ? '⏳ Installation…' : '⚡ Mettre à jour'}
       </button>
       <button class="update-btn-dismiss" onclick={dismiss} title="Ignorer">✕</button>
     </div>
